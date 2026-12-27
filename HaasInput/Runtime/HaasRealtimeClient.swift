@@ -40,6 +40,29 @@ final class HaasRealtimeClient {
         session?.invalidateAndCancel()
     }
 
+    nonisolated static func transcriptionSettings(vocabulary: String) -> [String: Any] {
+        var transcription: [String: Any] = ["model": HaasRuntimeConfiguration.modelID, "language": "ja"]
+        let keywords = vocabulary.split(separator: "\n").compactMap(keyword)
+        if !keywords.isEmpty {
+            // 強さは登録語数に応じてエンジンに調整させる。固定で強くすると無関係な語も置き換わる。
+            transcription["keywords"] = keywords
+            transcription["keywords_guard"] = true
+        }
+        return transcription
+    }
+
+    // 1.5 が区切りとみなす全角記号を含む表記や読みは、アプリ側の照合だけに使う。
+    private nonisolated static func keyword(_ line: Substring) -> String? {
+        let fields = line.split(separator: "=", maxSplits: 1, omittingEmptySubsequences: false)
+        let name = String(fields[0])
+        guard !name.isEmpty, !name.contains("＝") else { return nil }
+        guard fields.count == 2 else { return name }
+        let readings = fields[1].split(separator: ",").filter { reading in
+            !reading.contains(where: { $0 == "、" || $0 == "，" || $0 == "＝" })
+        }
+        return readings.isEmpty ? name : name + "=" + readings.joined(separator: ",")
+    }
+
     func connect(vocabulary: String) async throws {
         guard state == .idle else { throw HaasRuntimeError.protocolViolation("接続はセッションごとに一度だけ開始します。") }
         state = .connecting
@@ -59,7 +82,7 @@ final class HaasRealtimeClient {
             }
             components.scheme = "ws"
             components.path = "/v1/realtime"
-            components.queryItems = [URLQueryItem(name: "model", value: "Haas-ja-v1.0")]
+            components.queryItems = [URLQueryItem(name: "model", value: HaasRuntimeConfiguration.modelID)]
             guard let url = components.url else { throw HaasRuntimeError.protocolViolation("接続先 URL が不正です。") }
             let socket = session.webSocketTask(with: url)
             socket.maximumMessageSize = 1_048_576
@@ -68,22 +91,16 @@ final class HaasRealtimeClient {
             startReceiving(socket)
             try await waitUntil("接続", seconds: 15) { self.sessionCreated }
 
-            var transcription: [String: Any] = ["model": "Haas-ja-v1.0", "language": "ja"]
-            if !vocabulary.isEmpty {
-                transcription["words"] = vocabulary
-                transcription["words_alpha"] = 2.0
-                transcription["words_guard"] = true
-            }
             try await send([
                 "type": "session.update", "event_id": UUID().uuidString,
                 "session": [
                     "type": "transcription",
                     "audio": ["input": [
                         "format": ["type": "audio/pcm", "rate": Int(HaasPCMConverter.outputSampleRate)],
-                        "transcription": transcription,
+                        "transcription": Self.transcriptionSettings(vocabulary: vocabulary),
                         "turn_detection": [
                             "type": "server_vad", "threshold": 0.5,
-                            "prefix_padding_ms": 300, "silence_duration_ms": 500,
+                            "prefix_padding_ms": 200, "silence_duration_ms": 500,
                         ],
                     ]],
                 ],
@@ -140,8 +157,8 @@ final class HaasRealtimeClient {
         do {
             try await sendTail?.value
             try checkActive()
-            // speech.cpp 0.9.4 flushes VAD's last region before session.updated. A raw commit also
-            // transcribes trailing silence. https://github.com/nyosegawa/speech.cpp/blob/af6b034918722b65c0f323d984d4644cd4120c77/tools/common/realtime-session.cpp#L437
+            // 手動モードへの切り替えで、末尾の無音を再認識せず VAD の最後の発話を確定する。
+            // https://github.com/nyosegawa/speech.cpp/blob/v0.20.1/tools/common/realtime-session.cpp#L508-L514
             drainRequested = true
             try await send([
                 "type": "session.update", "event_id": UUID().uuidString,
@@ -300,7 +317,8 @@ final class HaasRealtimeClient {
         guard (response as? HTTPURLResponse)?.statusCode == 200 else { throw HaasRuntimeError.unsupportedRuntime }
         let catalog = try JSONDecoder().decode(Catalog.self, from: data)
         guard catalog.data.contains(where: {
-            $0.id == "Haas-ja-v1.0" && $0.version == "0.9.4" && $0.speech.layout == 4
+            $0.id == HaasRuntimeConfiguration.modelID && $0.version == HaasRuntimeConfiguration.speechVersion
+                && $0.speech.task == "recognition" && $0.speech.layout == HaasRuntimeConfiguration.modelLayout
                 && $0.speech.weightType == "Q8_0" && $0.speech.device == "MTL0"
         }), catalog.data.contains(where: { $0.speech.task == "detection" }) else {
             throw HaasRuntimeError.unsupportedRuntime

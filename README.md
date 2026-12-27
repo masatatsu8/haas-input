@@ -24,10 +24,10 @@
   <img src="docs/images/hero.png" width="800" alt="録音パネルを表示しながら、メモアプリのカーソル位置へ文章が入力されていく様子">
 </p>
 
-日本語の音声をこのMacの中で認識し、カーソル位置へ入力するmacOSアプリです。認識には日本語音声認識モデル[Haas-ja](https://huggingface.co/third-intelligence/Haas-ja-v1.0)を使います。録音中に確定した区間から順に入力するため、話し終える前から文字が入り始めます。
+日本語の音声をこのMacの中で認識し、カーソル位置へ入力するmacOSアプリです。認識には日本語音声認識モデル[Haas-ja v1.5](https://huggingface.co/third-intelligence/Haas-ja-v1.5)を使います。録音中に確定した区間から順に入力するため、話し終える前から文字が入り始めます。
 
 - 認識はすべて端末内で行い、音声や文章を外部へ送信しません。
-- モデルと推論エンジンはアプリに同梱しています。初回起動時のダウンロードはありません。
+- 配布版にはモデルと推論エンジンが同梱されています。通常は初回起動時もオフラインで使えます。必要なモデルが見つからない場合は、不足分をダウンロードします (最大約685MB)。
 - Appleの端末内モデルで「、」「。」「？」を補います。話の途中で間が空いたときは、続きの言葉を見てから「。」を付けるか決めます。
 - 入力した直後なら、ホットキー1つで直して入れ直せます。直した語は、選んで辞書に覚えさせられます。
 - 正式表記と読みを登録する辞書で、固有名詞の認識を補えます。読みで照合できた誤認識も、登録した表記にそろえます。
@@ -66,6 +66,8 @@ Appleの公証を受けていない配布版を初めて開くと、開発元を
 ```sh
 open "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility"
 ```
+
+以前の版でモデルや推論エンジンの場所を手動で指定し、更新後に認識を開始できない場合は、ホームの「認識データ」で「自動設定に戻して準備」を選んでください。辞書と履歴はそのまま残ります。
 
 アプリを更新したあと、アクセシビリティがオンなのに許可されていない表示になることがあります。アプリの署名が変わったためです。一覧からHaas音声入力を「−」で削除し、「+」で新しいアプリを追加し直してから、アプリを再起動してください。
 
@@ -125,6 +127,8 @@ open "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibil
 ### 辞書で認識を補う
 
 「辞書」のHaas辞書に、正式表記と読み・別表記を登録します。認識時にその語を出やすくし、結果を正式表記へそろえます。読みで照合できた語は、別の表記で認識された場合も登録した表記に置き換えます。読みが複数あるときはカンマで区切ります。「組織」「製品」「人名」「その他」の種類は整理用で、認識には使いません。
+
+登録した語には、実際に話すときの読みを付けてください。たとえば「Haas」の読みは「ハース」です。認識時には辞書の件数に応じて登録語の優先度を調整します。似た音の語が必ず登録語になるわけではありません。
 
 置換ルールは、認識後の文章に含まれる語を別の語へ置き換える機能です。Haas辞書とは別に働きます。辞書と置換ルールの変更は、次の録音から反映されます。
 
@@ -186,8 +190,8 @@ make build
 
 | ファイル | 取得元 |
 |---|---|
-| 推論エンジン speech.cpp v0.9.4 | [nyosegawa/speech.cpp](https://github.com/nyosegawa/speech.cpp/releases/tag/v0.9.4) のリリース |
-| 認識モデル `Haas-616M-ja-v1.0-Q8_0.gguf` | [sakasegawa/Haas-ja-v1.0-GGUF](https://huggingface.co/sakasegawa/Haas-ja-v1.0-GGUF) |
+| 推論エンジン speech.cpp v0.20.1 | [nyosegawa/speech.cpp](https://github.com/nyosegawa/speech.cpp/releases/tag/v0.20.1) のリリース |
+| 認識モデル `Haas-629M-ja-v1.5-Q8_0.gguf` | [sakasegawa/Haas-ja-v1.5-GGUF](https://huggingface.co/sakasegawa/Haas-ja-v1.5-GGUF) |
 | 発話区間の検出 `silero-vad-309K-v6.2-F32.gguf` | [sakasegawa/silero-vad-GGUF](https://huggingface.co/sakasegawa/silero-vad-GGUF) |
 | 上記と、speech.cppに組み込まれるggml・cpp-httplib・miniaudioのライセンス文 | 各取得元の`LICENSE` |
 

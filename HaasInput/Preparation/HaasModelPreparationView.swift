@@ -30,7 +30,7 @@ struct HaasModelPreparationView: View {
                     .foregroundStyle(.red)
                     .textSelection(.enabled)
             } else if !preparation.isReady {
-                Text("必要なモデルが見つからない場合は、約 0.66 GB をダウンロードします。準備後の音声認識は Mac 内で処理します。")
+                Text("必要なモデルが見つからない場合は、最大約 685 MB をダウンロードします。準備後の音声認識は Mac 内で処理します。")
                     .haasFont(.caption)
                     .foregroundStyle(.secondary)
             }
@@ -45,9 +45,11 @@ struct HaasModelPreparationView: View {
                         Button("キャンセル", action: preparation.cancel)
                             .accessibilityIdentifier("haasCancelModelDownload")
                     }
-                } else if !preparation.isReady {
-                    Button(actionTitle, action: preparation.prepare)
-                        .accessibilityIdentifier("haasPrepareModels")
+                } else {
+                    if !preparation.isReady {
+                        Button(actionTitle, action: preparation.prepare)
+                            .accessibilityIdentifier("haasPrepareModels")
+                    }
                     if preparation.hasCustomPaths {
                         Button("自動設定に戻して準備", action: preparation.useAutomaticConfiguration)
                     }
@@ -65,7 +67,7 @@ struct HaasModelPreparationView: View {
     private var title: String {
         switch preparation.state {
         case .idle:
-            return "Haas Q8 の準備"
+            return "\(HaasRuntimeConfiguration.modelDisplayName) の準備"
         case .preparing:
             switch preparation.progress?.phase {
             case .downloading:
@@ -76,11 +78,14 @@ struct HaasModelPreparationView: View {
                 return "必要なモデルを確認しています"
             }
         case .ready:
-            return "Haas Q8 の準備ができています"
+            if preparation.hasCustomPaths {
+                return "手動指定の認識データが見つかりました。録音開始時に対応バージョンを確認します。"
+            }
+            return "\(HaasRuntimeConfiguration.modelDisplayName) の準備ができています"
         case .cancelled:
             return "モデルの準備をキャンセルしました"
         case .failed:
-            return "Haas Q8 の準備を完了できませんでした"
+            return "\(HaasRuntimeConfiguration.modelDisplayName) の準備を完了できませんでした"
         }
     }
 

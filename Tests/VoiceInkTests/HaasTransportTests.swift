@@ -3,6 +3,33 @@ import XCTest
 @testable import VoiceInk
 
 final class HaasTransportTests: XCTestCase {
+    func testRealtimeDictionarySendsOneKeywordPerEntryAndKeepsReadingsTogether() throws {
+        let settings = HaasRealtimeClient.transcriptionSettings(
+            vocabulary: "Haas=ハース,はーす\nJiHAN Prime=ジハンプライム,自販プライム\nFoo, Inc.")
+        let data = try JSONSerialization.data(withJSONObject: settings)
+        let request = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
+        XCTAssertEqual(request["model"] as? String, "Haas-ja-v1.5")
+        XCTAssertEqual(request["keywords"] as? [String], [
+            "Haas=ハース,はーす", "JiHAN Prime=ジハンプライム,自販プライム", "Foo, Inc.",
+        ])
+        XCTAssertEqual(request["keywords_guard"] as? Bool, true)
+        XCTAssertNil(request["keywords_alpha"])
+        XCTAssertNil(request["words"])
+        XCTAssertNil(request["words_alpha"])
+        XCTAssertNil(request["words_guard"])
+    }
+
+    func testLegacyFullWidthSeparatorsCannotCreateUnintendedKeywords() {
+        let settings = HaasRealtimeClient.transcriptionSettings(
+            vocabulary: "A＝B=エーイコールビー\n製品=サンプル、試作,サンプル，試作,サンプル\n開発、運用")
+        XCTAssertEqual(settings["keywords"] as? [String], ["製品=サンプル", "開発、運用"])
+    }
+
+    func testRealtimeOmitsKeywordOptionsWithoutADictionary() {
+        let settings = HaasRealtimeClient.transcriptionSettings(vocabulary: "")
+        XCTAssertEqual(settings as? [String: String], ["model": "Haas-ja-v1.5", "language": "ja"])
+    }
+
     func testFinalTextReplacesDeltasAndDuplicateCompletionDoesNotRedeliver() throws {
         var transcript = HaasRealtimeTranscript()
         _ = try transcript.receive(event("input_audio_buffer.speech_started", id: "a"))

@@ -1,7 +1,11 @@
 import Foundation
 
 struct HaasRuntimeConfiguration: Equatable, Sendable {
-    static let modelFilename = "Haas-616M-ja-v1.0-Q8_0.gguf"
+    static let modelID = "Haas-ja-v1.5"
+    static let modelDisplayName = "Haas-ja 1.5 Q8"
+    static let modelFilename = "Haas-629M-ja-v1.5-Q8_0.gguf"
+    static let modelLayout = 8
+    static let speechVersion = "0.20.1"
     static let vadFilename = "silero-vad.gguf"
     let executableURL: URL
     let modelURL: URL
@@ -33,7 +37,7 @@ struct HaasRuntimeConfiguration: Equatable, Sendable {
         guard executableURL.isFileURL, FileManager.default.isExecutableFile(atPath: executableURL.path) else {
             throw HaasRuntimeError.missingAsset(executableURL.path)
         }
-        let library = executableURL.deletingLastPathComponent().appendingPathComponent("libspeech.3.dylib")
+        let library = executableURL.deletingLastPathComponent().appendingPathComponent("libspeech.4.dylib")
         try Self.validateReadableFile(library, requireNonempty: true)
     }
 

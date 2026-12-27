@@ -13,22 +13,25 @@ import zipfile
 
 ROOT = Path(__file__).resolve().parent.parent
 DESTINATION = ROOT / ".local-dependencies" / "haas-runtime"
-SPEECH_REVISION = "af6b034918722b65c0f323d984d4644cd4120c77"
+SPEECH_VERSION = "0.20.1"
+SPEECH_ARCHIVE = f"speech-{SPEECH_VERSION}-macos-arm64-metal.zip"
+SPEECH_REVISION = "780b1c32a06b094d4085ed9bee25951651f50a84"
 # speech.cpp の ggml submodule が指す commit。speech と libspeech に静的リンクされる。
-GGML_REVISION = "700c9d743ed7cc583c0f1b6507afebb6c0e88bc0"
-MODEL_REVISION = "25c400baaa9c002df8feffc140804e84228f069b"
+GGML_REVISION = "2e0321200c448d94b3528ff69e432125967a8430"
+MODEL_REVISION = "ddee7137f2df76c246607664c136d2a29aba30a2"
 VAD_REVISION = "7fcb7aa2a70c312f8579fc987b3e1cdecf9321ca"
-MODEL_FILE = "Haas-616M-ja-v1.0-Q8_0.gguf"
+MODEL_FILE = "Haas-629M-ja-v1.5-Q8_0.gguf"
+MODEL_REPOSITORY = "https://huggingface.co/sakasegawa/Haas-ja-v1.5-GGUF"
 
 ASSETS = {
-    "speech-0.9.4-macos-arm64-metal.zip": {
-        "url": "https://github.com/nyosegawa/speech.cpp/releases/download/v0.9.4/speech-0.9.4-macos-arm64-metal.zip",
-        "sha256": "7ed31c27556926297c3ad521de289d97e17a17108feacb57a88d4b52444e6703",
-        "reuse_path": "runtime/speechcpp/speech-0.9.4-macos-arm64-metal.zip",
+    SPEECH_ARCHIVE: {
+        "url": f"https://github.com/nyosegawa/speech.cpp/releases/download/v{SPEECH_VERSION}/{SPEECH_ARCHIVE}",
+        "sha256": "bb232656cb29c705590288d855c7182725324fa5dbc2852a921f301adfa4e690",
+        "reuse_path": f"runtime/speechcpp/{SPEECH_ARCHIVE}",
     },
     MODEL_FILE: {
-        "url": f"https://huggingface.co/sakasegawa/Haas-ja-v1.0-GGUF/resolve/{MODEL_REVISION}/{MODEL_FILE}",
-        "sha256": "cd5f60b2f1c411404b83fca4a65e3ce30a26d9e951b6a346529e65f22758afeb",
+        "url": f"{MODEL_REPOSITORY}/resolve/{MODEL_REVISION}/{MODEL_FILE}",
+        "sha256": "33e969d6609e7f511b2bdadbbe32630ce86ec68f179c9d8ee51639d07aea294b",
         "reuse_path": f"models/haas-speechcpp/{MODEL_FILE}",
     },
     "silero-vad.gguf": {
@@ -52,7 +55,7 @@ ASSETS = {
         "sha256": "bde09ed161fef45da2194cba70601aab33ca6fdfe6eed2e3d95efd15b48561f9",
     },
     "HAAS-LICENSE": {
-        "url": f"https://huggingface.co/sakasegawa/Haas-ja-v1.0-GGUF/raw/{MODEL_REVISION}/LICENSE",
+        "url": f"{MODEL_REPOSITORY}/raw/{MODEL_REVISION}/LICENSE",
         "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
         "reuse_path": "models/haas-speechcpp/LICENSE",
     },
@@ -63,8 +66,8 @@ ASSETS = {
 }
 
 BINARIES = {
-    "speech": "5a99d41d4d7c55936de832b73708e2a5ecf180d5b1e615837a6f66c1ee7c1550",
-    "libspeech.3.dylib": "7bb5ec31d224f6e427be785af8d8b1942ec624c3e244dc29ab190098c50b8059",
+    "speech": "6474a477f329d2ec2eb66e8a0ad57f04b6ca2a4d552e7ef1db336c710a102702",
+    "libspeech.4.dylib": "c92bacabb04a14256289a6265a04001ce33cf7ff7b778fd3b1f5dcafefbef8a7",
 }
 
 
@@ -103,7 +106,7 @@ def main():
     cache.mkdir(parents=True, exist_ok=True)
     DESTINATION.mkdir(parents=True, exist_ok=True)
     sources = {name: acquire(name, asset, cache, args.reuse_root) for name, asset in ASSETS.items()}
-    archive = sources["speech-0.9.4-macos-arm64-metal.zip"]
+    archive = sources.pop(SPEECH_ARCHIVE)
     with zipfile.ZipFile(archive) as package:
         for name, expected in BINARIES.items():
             data = package.read(name)
@@ -112,15 +115,18 @@ def main():
             (DESTINATION / name).write_bytes(data)
     (DESTINATION / "speech").chmod(0o755)
     for name, source in sources.items():
-        if not name.endswith(".zip"):
-            shutil.copyfile(source, DESTINATION / name)
+        shutil.copyfile(source, DESTINATION / name)
+    # 旧版のモデルやライブラリが残っていても、今回準備したファイルだけを同梱する。
+    files = {}
+    for name in sorted([*BINARIES, *sources]):
+        path = DESTINATION / name
+        files[name] = {"sha256": digest(path), "size": path.stat().st_size}
     manifest = {
-        "speech_version": "0.9.4", "speech_revision": SPEECH_REVISION,
-        "model_revision": MODEL_REVISION, "model_layout": 4, "model_quantization": "Q8_0",
+        "speech_version": SPEECH_VERSION, "speech_revision": SPEECH_REVISION,
+        "model_revision": MODEL_REVISION, "model_layout": 8, "model_quantization": "Q8_0",
         "vad_revision": VAD_REVISION,
         "sources": {name: {k: v for k, v in asset.items() if k != "reuse_path"} for name, asset in ASSETS.items()},
-        "files": {p.name: {"sha256": digest(p), "size": p.stat().st_size}
-                  for p in sorted(DESTINATION.iterdir()) if p.is_file() and p.name != "manifest.json"},
+        "files": files,
     }
     (DESTINATION / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")
     print(DESTINATION)

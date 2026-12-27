@@ -25,7 +25,7 @@ struct HaasModelAsset: Equatable, Sendable {
         }
         var displayName: String {
             switch self {
-            case .recognition: return "Haas-ja Q8"
+            case .recognition: return HaasRuntimeConfiguration.modelDisplayName
             case .vad: return "Silero VAD"
             }
         }
@@ -60,7 +60,7 @@ struct HaasModelManifest: Sendable {
         let decoded: Manifest
         do { decoded = try JSONDecoder().decode(Manifest.self, from: Data(contentsOf: url)) }
         catch { throw HaasModelDownloadError.invalidManifest }
-        guard decoded.model_layout == 4, decoded.model_quantization == "Q8_0" else {
+        guard decoded.model_layout == HaasRuntimeConfiguration.modelLayout, decoded.model_quantization == "Q8_0" else {
             throw HaasModelDownloadError.invalidManifest
         }
         assets = try HaasModelAsset.Kind.allCases.map { kind in

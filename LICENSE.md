@@ -16,8 +16,8 @@ Haas音声入力のソースコードは、GNU General Public License v3.0 (GPL 
 
 | コンポーネント | 用途 | ライセンス | 入手元 | アプリ内のライセンス原文 |
 |---|---|---|---|---|
-| Haas-ja v1.0 (Q8_0 GGUF) | 日本語音声認識モデル | Apache License 2.0 | 原モデル [third-intelligence/Haas-ja-v1.0](https://huggingface.co/third-intelligence/Haas-ja-v1.0)、GGUF変換 [sakasegawa/Haas-ja-v1.0-GGUF](https://huggingface.co/sakasegawa/Haas-ja-v1.0-GGUF) | `Contents/Resources/Haas/HAAS-LICENSE` |
-| speech.cpp v0.9.4 | 推論エンジン | MIT License (Copyright (c) 2026 Sakasegawa) | [nyosegawa/speech.cpp](https://github.com/nyosegawa/speech.cpp) | `Contents/Resources/Haas/SPEECH-LICENSE` |
+| Haas-ja v1.5 (Q8_0 GGUF) | 日本語音声認識モデル | Apache License 2.0 | 原モデル [third-intelligence/Haas-ja-v1.5](https://huggingface.co/third-intelligence/Haas-ja-v1.5)、GGUF変換 [sakasegawa/Haas-ja-v1.5-GGUF](https://huggingface.co/sakasegawa/Haas-ja-v1.5-GGUF) | `Contents/Resources/Haas/HAAS-LICENSE` |
+| speech.cpp v0.20.1 | 推論エンジン | MIT License (Copyright (c) 2026 Sakasegawa) | [nyosegawa/speech.cpp](https://github.com/nyosegawa/speech.cpp) | `Contents/Resources/Haas/SPEECH-LICENSE` |
 | ggml | speech.cppに静的リンクされる計算ライブラリ | MIT License (Copyright (c) 2023-2026 The ggml authors) | [nyosegawa/ggml](https://github.com/nyosegawa/ggml) (speech.cppのsubmodule) | `Contents/Resources/Haas/GGML-LICENSE` |
 | cpp-httplib | speech.cppのコマンドに組み込まれるHTTPライブラリ | MIT License (Copyright (c) 2017 yhirose) | [yhirose/cpp-httplib](https://github.com/yhirose/cpp-httplib) (speech.cppに同梱) | `Contents/Resources/Haas/CPP-HTTPLIB-LICENSE` |
 | miniaudio | speech.cppのコマンドに組み込まれる音声入力ライブラリ | Public Domain (Unlicense) またはMIT No Attribution の選択制 | [mackron/miniaudio](https://github.com/mackron/miniaudio) (speech.cppに同梱) | `Contents/Resources/Haas/MINIAUDIO-LICENSE` |
