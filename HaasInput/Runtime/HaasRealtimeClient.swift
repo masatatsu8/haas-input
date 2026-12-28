@@ -16,6 +16,12 @@ final class HaasRealtimeClient {
     private var session: URLSession?
     private var socket: URLSessionWebSocketTask?
     private var receiveTask: Task<Void, Never>?
+    private var dictionarySocket: URLSessionWebSocketTask?
+    private var dictionaryReceiver: Task<Void, Never>?
+    private var dictionarySender: Task<Void, Never>?
+    private var dictionaryQueue: AsyncStream<URLSessionWebSocketTask.Message>.Continuation?
+    private var dictionaryDeadline: Task<Void, Never>?
+    private var comparison: HaasDictionaryComparison?
     private var sendTail: Task<Void, Error>?
     private var waiter: Waiter?
     private var transcript = HaasRealtimeTranscript()
@@ -35,6 +41,11 @@ final class HaasRealtimeClient {
 
     deinit {
         receiveTask?.cancel()
+        dictionaryQueue?.finish()
+        dictionaryReceiver?.cancel()
+        dictionarySender?.cancel()
+        dictionaryDeadline?.cancel()
+        dictionarySocket?.cancel(with: .goingAway, reason: nil)
         sendTail?.cancel()
         socket?.cancel(with: .goingAway, reason: nil)
         session?.invalidateAndCancel()
@@ -63,7 +74,7 @@ final class HaasRealtimeClient {
         return readings.isEmpty ? name : name + "=" + readings.joined(separator: ",")
     }
 
-    func connect(vocabulary: String) async throws {
+    func connect(vocabulary: String, matcher: HaasVocabularyMatcher) async throws {
         guard state == .idle else { throw HaasRuntimeError.protocolViolation("接続はセッションごとに一度だけ開始します。") }
         state = .connecting
         do {
@@ -88,30 +99,84 @@ final class HaasRealtimeClient {
             socket.maximumMessageSize = 1_048_576
             self.socket = socket
             socket.resume()
-            startReceiving(socket)
+            receiveTask = startReceiving(socket, fromDictionary: false)
             try await waitUntil("接続", seconds: 15) { self.sessionCreated }
 
-            try await send([
-                "type": "session.update", "event_id": UUID().uuidString,
-                "session": [
-                    "type": "transcription",
-                    "audio": ["input": [
-                        "format": ["type": "audio/pcm", "rate": Int(HaasPCMConverter.outputSampleRate)],
-                        "transcription": Self.transcriptionSettings(vocabulary: vocabulary),
-                        "turn_detection": [
-                            "type": "server_vad", "threshold": 0.5,
-                            "prefix_padding_ms": 200, "silence_duration_ms": 500,
-                        ],
-                    ]],
-                ],
-            ])
+            try await send(Self.sessionUpdate(Self.transcriptionSettings(vocabulary: "")))
             try await waitUntil("設定", seconds: 15) { self.sessionConfigured }
             try checkActive()
+            let settings = Self.transcriptionSettings(vocabulary: vocabulary)
+            if settings["keywords"] != nil {
+                startDictionary(session.webSocketTask(with: url), settings: settings, matcher: matcher)
+            }
             state = .connected
         } catch {
             fail(error)
             throw failure ?? error
         }
+    }
+
+    private static func sessionUpdate(_ transcription: [String: Any]) -> [String: Any] {
+        [
+            "type": "session.update", "event_id": UUID().uuidString,
+            "session": [
+                "type": "transcription",
+                "audio": ["input": [
+                    "format": ["type": "audio/pcm", "rate": Int(HaasPCMConverter.outputSampleRate)],
+                    "transcription": transcription,
+                    "turn_detection": [
+                        "type": "server_vad", "threshold": 0.5,
+                        "prefix_padding_ms": 200, "silence_duration_ms": 500,
+                    ],
+                ]],
+            ],
+        ]
+    }
+
+    // 辞書なしの認識を主経路とし、同じサーバーに同じ音声を送る。補助側が遅れても録音は止めない。
+    private func startDictionary(_ socket: URLSessionWebSocketTask, settings: [String: Any], matcher: HaasVocabularyMatcher) {
+        let (queue, continuation) = AsyncStream<URLSessionWebSocketTask.Message>.makeStream(bufferingPolicy: .bufferingOldest(128))
+        comparison = HaasDictionaryComparison(matcher: matcher)
+        dictionaryQueue = continuation
+        dictionarySocket = socket
+        socket.maximumMessageSize = 1_048_576
+        socket.resume()
+        dictionaryReceiver = startReceiving(socket, fromDictionary: true)
+        dictionarySender = Task { [weak self] in
+            do {
+                try await socket.send(Self.message(Self.sessionUpdate(settings)))
+                for await message in queue {
+                    try Task.checkCancellation()
+                    try await socket.send(message)
+                }
+            } catch {
+                if !Task.isCancelled { self?.usePlainTranscript() }
+            }
+        }
+    }
+
+    private func usePlainTranscript() {
+        let pending = comparison?.unverified ?? []
+        closeDictionary()
+        do {
+            for event in pending { try receive(event) }
+        } catch {
+            fail(error)
+        }
+    }
+
+    private func closeDictionary() {
+        comparison = nil
+        dictionaryDeadline?.cancel()
+        dictionaryDeadline = nil
+        dictionaryQueue?.finish()
+        dictionaryQueue = nil
+        dictionarySender?.cancel()
+        dictionarySender = nil
+        dictionaryReceiver?.cancel()
+        dictionaryReceiver = nil
+        dictionarySocket?.cancel(with: .normalClosure, reason: nil)
+        dictionarySocket = nil
     }
 
     /// `data` は 24 kHz・モノラル・16 bit リトルエンディアンの PCM (録音側で変換済み)。
@@ -165,7 +230,7 @@ final class HaasRealtimeClient {
                 "session": ["type": "transcription", "audio": ["input": ["turn_detection": NSNull()]]],
             ])
             try await waitUntil("最後の区間の認識", seconds: 60) {
-                self.drainAcknowledged && self.transcript.isComplete
+                self.drainAcknowledged && self.transcript.isComplete && self.comparison?.waitingForDictionary != true
             }
             try checkActive()
             let text = transcript.fullText
@@ -186,8 +251,8 @@ final class HaasRealtimeClient {
         closeConnection()
     }
 
-    private func startReceiving(_ socket: URLSessionWebSocketTask) {
-        receiveTask = Task { [weak self] in
+    private func startReceiving(_ socket: URLSessionWebSocketTask, fromDictionary: Bool) -> Task<Void, Never> {
+        Task { [weak self] in
             do {
                 while !Task.isCancelled {
                     let message = try await socket.receive()
@@ -199,13 +264,37 @@ final class HaasRealtimeClient {
                     case .data(let bytes): data = bytes
                     @unknown default: throw HaasRuntimeError.protocolViolation("未知の応答形式です。")
                     }
-                    try self.receive(JSONDecoder().decode(HaasServerEvent.self, from: data))
+                    let event = try JSONDecoder().decode(HaasServerEvent.self, from: data)
+                    guard !Task.isCancelled else { return }
+                    try self.route(event, fromDictionary: fromDictionary)
                 }
             } catch {
                 guard !Task.isCancelled else { return }
-                self?.fail(error)
+                if fromDictionary { self?.usePlainTranscript() } else { self?.fail(error) }
             }
         }
+    }
+
+    private func route(_ event: HaasServerEvent, fromDictionary: Bool) throws {
+        guard comparison != nil else {
+            if !fromDictionary { try receive(event) }
+            return
+        }
+        if fromDictionary && (event.type == "error" || event.type.hasSuffix(".failed")) {
+            usePlainTranscript()
+            return
+        }
+        let ready = comparison?.receive(event, fromDictionary: fromDictionary)
+        if comparison?.waitingForDictionary != true {
+            dictionaryDeadline?.cancel()
+            dictionaryDeadline = nil
+        } else if dictionaryDeadline == nil {
+            dictionaryDeadline = Task { [weak self] in
+                do { try await Task.sleep(for: .seconds(1)) } catch { return }
+                self?.usePlainTranscript()
+            }
+        }
+        if let ready { try receive(ready) }
     }
 
     private func receive(_ event: HaasServerEvent) throws {
@@ -231,12 +320,18 @@ final class HaasRealtimeClient {
         if waiter?.condition() == true { resolveWaiter() }
     }
 
+    private static func message(_ object: [String: Any]) throws -> URLSessionWebSocketTask.Message {
+        let data = try JSONSerialization.data(withJSONObject: object)
+        guard let text = String(data: data, encoding: .utf8) else { throw HaasRuntimeError.invalidAudio }
+        return .string(text)
+    }
+
     private func send(_ object: [String: Any]) async throws {
         try checkActive()
         guard let socket else { throw HaasRuntimeError.notConnected }
-        let data = try JSONSerialization.data(withJSONObject: object)
-        guard let text = String(data: data, encoding: .utf8) else { throw HaasRuntimeError.invalidAudio }
-        try await socket.send(.string(text))
+        let message = try Self.message(object)
+        if let dictionaryQueue, case .dropped = dictionaryQueue.yield(message) { usePlainTranscript() }
+        try await socket.send(message)
         try checkActive()
     }
 
@@ -283,6 +378,7 @@ final class HaasRealtimeClient {
     }
 
     private func closeConnection() {
+        closeDictionary()
         receiveTask?.cancel()
         receiveTask = nil
         sendTail?.cancel()

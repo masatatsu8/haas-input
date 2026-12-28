@@ -10,7 +10,9 @@ struct HaasServerEvent: Decodable {
     let type: String
     let itemID: String?
     let delta: String?
-    let transcript: String?
+    var transcript: String?
+    let audioStartMS: Int?
+    let audioEndMS: Int?
     let stop: String?
     let error: ServerError?
     let session: Session?
@@ -18,6 +20,8 @@ struct HaasServerEvent: Decodable {
     enum CodingKeys: String, CodingKey {
         case type, delta, transcript, stop, error, session
         case itemID = "item_id"
+        case audioStartMS = "audio_start_ms"
+        case audioEndMS = "audio_end_ms"
     }
 
     struct ServerError: Decodable {

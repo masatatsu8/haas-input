@@ -49,7 +49,8 @@ private struct HaasVocabularySection: View {
 
     var body: some View {
         HaasVocabularyTable(
-            entries: store.entries, loadError: store.loadError, transferMessage: transferMessage,
+            entries: store.entries, automaticReadings: store.automaticReadings,
+            loadError: store.loadError, transferMessage: transferMessage,
             onAdd: { editor = EditorRequest(entry: nil) },
             onEdit: { editor = EditorRequest(entry: $0) },
             onDelete: { entryToDelete = $0 }, onImport: importVocabulary, onExport: exportVocabulary

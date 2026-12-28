@@ -12,7 +12,10 @@ final class HaasSettingsStore: ObservableObject {
         static let vadModel = "HaasVADModelPath"
     }
 
-    @Published private(set) var entries: [HaasVocabularyEntry] = []
+    @Published private(set) var entries: [HaasVocabularyEntry] = [] {
+        didSet { recognitionEntries = nil }
+    }
+    private var recognitionEntries: [HaasVocabularyEntry]?
     @Published private(set) var loadError: String?
     @Published var executablePath: String {
         didSet { defaults.set(executablePath, forKey: Key.executable) }
@@ -46,8 +49,23 @@ final class HaasSettingsStore: ObservableObject {
     }
 
     func vocabularySnapshot() throws -> String {
-        guard loadError == nil else { throw HaasVocabularyError.unreadableDictionary }
-        return entries.map(\.wordsLine).joined(separator: "\n")
+        try recognitionEntriesSnapshot().map(\.wordsLine).joined(separator: "\n")
+    }
+
+    func recognitionEntriesSnapshot() throws -> [HaasVocabularyEntry] {
+        if let recognitionEntries { return recognitionEntries }
+        let expanded = HaasVocabularyAliases.expanded(try vocabularyEntriesSnapshot())
+        recognitionEntries = expanded
+        return expanded
+    }
+
+    var automaticReadings: [UUID: [String]] {
+        guard let expanded = try? recognitionEntriesSnapshot() else { return [:] }
+        var result: [UUID: [String]] = [:]
+        for (entry, recognition) in zip(entries, expanded) where recognition.readings.count > entry.readings.count {
+            result[entry.id] = Array(recognition.readings.dropFirst(entry.readings.count))
+        }
+        return result
     }
 
     func vocabularyEntriesSnapshot() throws -> [HaasVocabularyEntry] {

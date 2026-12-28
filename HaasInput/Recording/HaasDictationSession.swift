@@ -123,7 +123,7 @@ final class HaasDictationSession {
         }
         self.client = client
         do {
-            try await client.connect(vocabulary: words)
+            try await client.connect(vocabulary: words, matcher: transcript.vocabulary)
             try checkCancellation()
             let inbox = audioInbox
             audioTask = Task { @MainActor [weak self] in

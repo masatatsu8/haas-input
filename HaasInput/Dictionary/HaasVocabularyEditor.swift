@@ -36,7 +36,7 @@ struct HaasVocabularyEditor: View {
                 TextField("例: ニホンバシケンキュウジョ", text: $readings)
                     .textFieldStyle(.roundedBorder)
                     .accessibilityIdentifier("haasReadings")
-                Text("複数の読み・別表記は半角カンマで区切ります。実際に誤認識される表記も登録できますが、短い別表記は一般語の誤変換につながる場合があります。正式表記のまま認識できる語は空欄にできます。")
+                Text("かなで読みを入れると、認識時に別表記を自動で補います。例「株式会社NOVA」に「かぶしきかいしゃのば」で「株式会社ノバ」。手動で複数登録するときは半角カンマで区切ります。読みは空欄でも保存できます。")
                     .haasFont(.caption)
                     .foregroundStyle(.secondary)
             }

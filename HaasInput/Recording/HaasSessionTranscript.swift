@@ -2,7 +2,7 @@ import Foundation
 
 struct HaasSessionTranscript {
     private let replacements: WordReplacementPlan
-    private let vocabulary: HaasVocabularyMatcher
+    let vocabulary: HaasVocabularyMatcher
     private var ledger = HaasSegmentLedger()
     private var committedIDs = Set<String>()
     private var finalizedIDs = Set<String>()

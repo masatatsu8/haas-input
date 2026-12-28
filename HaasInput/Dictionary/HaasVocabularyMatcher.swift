@@ -9,14 +9,20 @@ struct HaasVocabularyMatcher {
 
     /// 照合キー (正規化した読み) から正式表記への対応。曖昧なキーは含まない。
     private let formsByKey: [String: String]
+    private let ambiguousKeys: Set<String>
+    private let alphanumericAliases: [String: Set<String>]
 
     let writtenForms: [String]
 
     init(entries: [HaasVocabularyEntry]) {
         var forms: [String: String] = [:]
         var ambiguousKeys: Set<String> = []
+        var aliases: [String: Set<String>] = [:]
         let trimmedForms = entries.map { $0.writtenForm.trimmingCharacters(in: .whitespacesAndNewlines) }
         for (entry, writtenForm) in zip(entries, trimmedForms) {
+            for reading in entry.readings where reading.contains(where: { $0.isASCII && ($0.isLetter || $0.isNumber) }) {
+                aliases[reading, default: []].insert(writtenForm)
+            }
             for key in Self.matchingKeys(writtenForm: writtenForm, readings: entry.readings) {
                 guard !ambiguousKeys.contains(key) else { continue }
                 if let existing = forms[key], existing != writtenForm {
@@ -28,10 +34,44 @@ struct HaasVocabularyMatcher {
             }
         }
         formsByKey = forms
+        self.ambiguousKeys = ambiguousKeys
+        alphanumericAliases = aliases
         var seen: Set<String> = []
         writtenForms = trimmedForms.compactMap { form in
             !form.isEmpty && seen.insert(form).inserted ? form : nil
         }
+    }
+
+    /// 辞書で発話全体が変わることがある。語の前後がそのまま残り、読みも対応する場合だけ採用する。
+    func verifiedText(plain: String, suggested: String) -> String {
+        guard !plain.isEmpty, !suggested.isEmpty, plain != suggested else { return plain }
+        // 通常の読み照合で直せる語は、置換ルールと保護語の適用順を変えない。
+        guard apply(to: plain) != suggested else { return plain }
+        for form in writtenForms {
+            for range in Self.occurrences(of: form, in: suggested) {
+                let before = suggested[..<range.lowerBound]
+                let after = suggested[range.upperBound...]
+                guard plain.hasPrefix(before), plain.hasSuffix(after), plain.count > before.count + after.count else {
+                    continue
+                }
+                let original = String(plain.dropFirst(before.count).dropLast(after.count))
+                guard !writtenForms.contains(where: original.contains) else { continue }
+                if original.compare(form, options: [.caseInsensitive, .widthInsensitive]) == .orderedSame
+                    || alphanumericAliases[original] == [form] {
+                    return suggested
+                }
+                // 読みが一致する語の境界判定は apply に任せる。ここでは同じ長さのカナの一音違いだけを許す。
+                guard original.unicodeScalars.allSatisfy({ (0x30A1...0x30FA).contains($0.value) || $0 == "ー" }),
+                    let key = Self.key(forReading: original),
+                    key.count >= Self.minimumKeyLength, formsByKey[key] == nil, !ambiguousKeys.contains(key)
+                else { continue }
+                let near = formsByKey.filter { reading, _ in
+                    reading.count == key.count && zip(reading, key).filter { $0 != $1 }.count == 1
+                }
+                if !near.isEmpty, near.values.allSatisfy({ $0 == form }) { return suggested }
+            }
+        }
+        return plain
     }
 
     func apply(to text: String, protecting protectedTexts: [String] = []) -> String {

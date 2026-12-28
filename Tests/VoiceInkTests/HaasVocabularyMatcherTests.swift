@@ -21,6 +21,30 @@ final class HaasVocabularyMatcherTests: XCTestCase {
         XCTAssertEqual(matcher.apply(to: "JiHAN Primeの件で斎藤さんに連絡します。"), "JiHAN Primeの件で斎藤さんに連絡します。")
     }
 
+    func testRecognitionHintMustKeepTheSurroundingWordsAndCannotOverrideOtherEntries() {
+        let matcher = HaasVocabularyMatcher(entries: [
+            entry("Haas", ["ハース"]), entry("JiHAN", ["じはん"]), entry("バース", []),
+        ])
+        for (original, hint) in [
+            ("マースの担当者です", "Haasです"),
+            ("マースで再開する", "Haasで開始する"),
+            ("マウスをクリック", "Haasをクリック"),
+            ("バースを選択", "Haasを選択"),
+            ("自販機を使う", "JiHAN機を使う"),
+            ("番号は1234", ""),
+        ] {
+            XCTAssertEqual(matcher.verifiedText(plain: original, suggested: hint), original)
+        }
+        let ambiguous = HaasVocabularyMatcher(entries: [entry("Haas", ["ハース"]), entry("Base", ["バース"])])
+        XCTAssertEqual(ambiguous.verifiedText(plain: "マース", suggested: "Haas"), "マース")
+    }
+
+    func testSpokenEnglishAliasOnlyReplacesItsOwnSpan() {
+        let matcher = HaasVocabularyMatcher(entries: [entry("NOVA", ["Nova Works"])])
+        XCTAssertEqual(matcher.verifiedText(plain: "Nova Worksの件", suggested: "NOVAの件"), "NOVAの件")
+        XCTAssertEqual(matcher.verifiedText(plain: "Nova Worksの担当の件", suggested: "NOVAの件"), "Nova Worksの担当の件")
+    }
+
     func testIgnoresShortReadingsAmbiguousKeysAndNonJapaneseTokens() {
         let matcher = HaasVocabularyMatcher(entries: [
             entry("可", ["か"]), entry("SEI", ["せい"]),
