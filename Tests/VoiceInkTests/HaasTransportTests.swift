@@ -35,7 +35,7 @@ final class HaasTransportTests: XCTestCase {
             HaasVocabularyEntry(id: UUID(), writtenForm: "株式会社NOVA", readings: ["かぶしきかいしゃのば"], category: .company),
         ])
         var delivery = HaasSessionTranscript(replacements: try WordReplacementPlan(records: []), vocabulary: matcher)
-        var comparison = delivery.dictionaryComparison
+        var comparison = HaasDictionaryComparison()
         try markSpeech("plain", start: 500, end: 4200, dictionary: false, in: &comparison)
         try markSpeech("hint", start: 500, end: 4200, dictionary: true, in: &comparison)
         let plain = try completion("plain", "株式会社ノバの佐藤太郎です。")
@@ -45,7 +45,7 @@ final class HaasTransportTests: XCTestCase {
         XCTAssertFalse(comparison.waitingForDictionary)
         XCTAssertEqual(result.itemID, "plain")
         let text = try XCTUnwrap(result.transcript)
-        XCTAssertEqual(delivery.commit(id: "plain", rawText: text), "株式会社NOVAの佐藤太郎です。")
+        XCTAssertEqual(delivery.commit(id: "plain", rawText: text, suggestion: result.dictionarySuggestion), "株式会社NOVAの佐藤太郎です。")
     }
 
     func testPairedSuggestionsRespectExplicitReplacementsAndTheirOutput() throws {
@@ -60,27 +60,34 @@ final class HaasTransportTests: XCTestCase {
             ("マースの件", "火星の話", "マースの件", "Haasの件", "火星の話"),
             ("nova works", "新星", "Nova Worksの件", "NOVAの件", "新星の件"),
             ("Work", "作業", "Nova Worksの件", "NOVAの件", "NOVAの件"),
-            ("予定", "予定表", "予定とマース", "予定とHaas", "予定表とHaas"),
+            ("テスト", "テスト済み", "テストとマース", "テストとHaas", "テスト済みとHaas"),
+            ("予定事項", "新", "予定事項マースの件", "予定事項Haasの件", "火星ースの件"),
         ] {
             let plan = try WordReplacementPlan(records: [
                 .init(id: UUID(), originalText: source, replacementText: target, dateAdded: Date()),
+                .init(id: UUID(), originalText: "新マ", replacementText: "火星", dateAdded: Date()),
             ])
             var transcript = HaasSessionTranscript(replacements: plan, vocabulary: matcher)
-            var comparison = transcript.dictionaryComparison
+            var comparison = HaasDictionaryComparison()
             try markSpeech("a", start: 0, end: 950, dictionary: false, in: &comparison)
             try markSpeech("x", start: 0, end: 950, dictionary: true, in: &comparison)
             XCTAssertNil(comparison.receive(try completion("x", hint), fromDictionary: true))
-            let result = comparison.receive(try completion("a", plain), fromDictionary: false)
-            let raw = try XCTUnwrap(result?.transcript)
-            XCTAssertEqual(transcript.commit(id: "a", rawText: raw), expected, source)
+            let result = try XCTUnwrap(comparison.receive(completion("a", plain), fromDictionary: false))
+            var transport = HaasRealtimeTranscript()
+            _ = try transport.receive(event("input_audio_buffer.committed", id: "a"))
+            let events = try transport.receive(result)
+            guard case .committed(let id, let raw, let suggestion) = events.first else {
+                return XCTFail("No committed segment")
+            }
+            XCTAssertEqual(raw, plain)
+            XCTAssertEqual(suggestion, hint)
+            XCTAssertEqual(transcript.commit(id: id, rawText: raw, suggestion: suggestion), expected, source)
+            XCTAssertEqual(transcript.preview(rawText: transport.preview + "です"), expected + "です", source)
         }
     }
 
     func testPairingUsesBothBoundariesAndNeverMixesNeighboringSpeech() throws {
-        let matcher = HaasVocabularyMatcher(entries: [
-            HaasVocabularyEntry(id: UUID(), writtenForm: "Haas", readings: ["ハース"], category: .product),
-        ])
-        var comparison = HaasDictionaryComparison(matcher: matcher, replacements: try WordReplacementPlan(records: []))
+        var comparison = HaasDictionaryComparison()
         try markSpeech("a", start: 100, end: 950, dictionary: false, in: &comparison)
         try markSpeech("b", start: 1200, end: 2050, dictionary: false, in: &comparison)
         try markSpeech("x", start: 1200, end: 2050, dictionary: true, in: &comparison)
@@ -91,7 +98,8 @@ final class HaasTransportTests: XCTestCase {
         XCTAssertNil(comparison.receive(try completion("a", "マースです。"), fromDictionary: false))
         let result = comparison.receive(try completion("b", "マースです。"), fromDictionary: false)
         XCTAssertEqual(result?.itemID, "b")
-        XCTAssertEqual(result?.transcript, "Haasです。")
+        XCTAssertEqual(result?.transcript, "マースです。")
+        XCTAssertEqual(result?.dictionarySuggestion, "Haasです。")
         XCTAssertEqual(comparison.unverified.map(\.itemID), ["a"])
         XCTAssertEqual(comparison.unverified.map(\.transcript), ["マースです。"])
     }
@@ -241,7 +249,7 @@ final class HaasTransportTests: XCTestCase {
 
     private func commits(_ events: [HaasRealtimeEvent]) -> [(id: String, text: String)] {
         events.compactMap {
-            if case .committed(let id, let text) = $0 { return (id, text) }
+            if case .committed(let id, let text, _) = $0 { return (id, text) }
             return nil
         }
     }

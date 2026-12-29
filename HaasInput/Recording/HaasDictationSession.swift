@@ -123,7 +123,7 @@ final class HaasDictationSession {
         }
         self.client = client
         do {
-            try await client.connect(vocabulary: words, comparison: transcript.dictionaryComparison)
+            try await client.connect(vocabulary: words)
             try checkCancellation()
             let inbox = audioInbox
             audioTask = Task { @MainActor [weak self] in
@@ -217,9 +217,9 @@ final class HaasDictationSession {
         case .partial(let text):
             latestRawPreview = text
             publishPreview()
-        case .committed(let id, let text):
+        case .committed(let id, let text, let suggestion):
             let receivedAt = ContinuousClock.now
-            guard let base = transcript.commit(id: id, rawText: text), !base.isEmpty else { return }
+            guard let base = transcript.commit(id: id, rawText: text, suggestion: suggestion), !base.isEmpty else { return }
             let attachesHeldPeriod = resolveHeldPeriod(nextBase: base)
             if punctuationMode == .fast || pendingFormatting != nil {
                 // 整形中の区切りの末尾の「。」はまだ決まっていないので、この区切りの頭には付けない。

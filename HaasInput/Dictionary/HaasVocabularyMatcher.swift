@@ -43,10 +43,11 @@ struct HaasVocabularyMatcher {
     }
 
     /// 辞書で発話全体が変わることがある。語の前後がそのまま残り、読みも対応する場合だけ採用する。
-    func verifiedText(plain: String, suggested: String) -> String {
-        guard !plain.isEmpty, !suggested.isEmpty, plain != suggested else { return plain }
-        // 通常の読み照合で直せる語は、置換ルールと保護語の適用順を変えない。
-        guard apply(to: plain) != suggested else { return plain }
+    func verifiedText(
+        plain: String, suggested: String?, afterReplacements text: String, protecting protectedTexts: [String]
+    ) -> String {
+        guard let suggested, !plain.isEmpty, !suggested.isEmpty, plain != suggested,
+            apply(to: plain) != suggested else { return text }
         for form in writtenForms {
             for range in Self.occurrences(of: form, in: suggested) {
                 let before = suggested[..<range.lowerBound]
@@ -55,25 +56,43 @@ struct HaasVocabularyMatcher {
                     continue
                 }
                 let original = String(plain.dropFirst(before.count).dropLast(after.count))
-                guard !writtenForms.contains(where: original.contains) else { continue }
-                if original.compare(form, options: [.caseInsensitive, .widthInsensitive]) == .orderedSame
-                    || alphanumericAliases[original] == [form] {
-                    return suggested
+                guard accepts(original, as: form) else { continue }
+
+                // 置換で位置が変わった場合は、同じ語を一意に特定できるときだけ候補を反映する。
+                let target: Range<String.Index>
+                if text == plain {
+                    target = text.dropFirst(before.count).startIndex..<text.dropLast(after.count).endIndex
+                } else {
+                    let matches = Self.occurrences(of: original, in: text)
+                    guard matches.count == 1, Self.occurrences(of: original, in: plain).count == 1 else { continue }
+                    target = matches[0]
                 }
-                // 読みが一致する語の境界判定は apply に任せる。ここでは同じ長さのカナの一音違いだけを許す。
-                guard original.unicodeScalars.allSatisfy({ (0x30A1...0x30FA).contains($0.value) || $0 == "ー" }),
-                    let key = Self.key(forReading: original),
-                    key.count >= Self.minimumKeyLength, formsByKey[key] == nil, !ambiguousKeys.contains(key)
-                else { continue }
-                func isNear(_ reading: String) -> Bool {
-                    reading.count == key.count && zip(reading, key).filter { $0 != $1 }.count == 1
-                }
-                guard !ambiguousKeys.contains(where: isNear) else { continue }
-                let near = formsByKey.filter { isNear($0.key) }
-                if !near.isEmpty, near.values.allSatisfy({ $0 == form }) { return suggested }
+                guard !protectedTexts.contains(where: { term in
+                    Self.occurrences(of: term, in: text).contains { $0.overlaps(target) }
+                }) else { continue }
+                return text.replacingCharacters(in: target, with: form)
             }
         }
-        return plain
+        return text
+    }
+
+    private func accepts(_ original: String, as form: String) -> Bool {
+        guard !writtenForms.contains(where: original.contains) else { return false }
+        if original.compare(form, options: [.caseInsensitive, .widthInsensitive]) == .orderedSame
+            || alphanumericAliases[original] == [form] {
+            return true
+        }
+        // 読みが一致する語の境界判定は apply に任せる。ここでは同じ長さのカナの一音違いだけを許す。
+        guard original.unicodeScalars.allSatisfy({ (0x30A1...0x30FA).contains($0.value) || $0 == "ー" }),
+            let key = Self.key(forReading: original),
+            key.count >= Self.minimumKeyLength, formsByKey[key] == nil, !ambiguousKeys.contains(key)
+        else { return false }
+        func isNear(_ reading: String) -> Bool {
+            reading.count == key.count && zip(reading, key).filter { $0 != $1 }.count == 1
+        }
+        guard !ambiguousKeys.contains(where: isNear) else { return false }
+        let near = formsByKey.filter { isNear($0.key) }
+        return !near.isEmpty && near.values.allSatisfy({ $0 == form })
     }
 
     func apply(to text: String, protecting protectedTexts: [String] = []) -> String {

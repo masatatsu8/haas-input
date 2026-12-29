@@ -2,7 +2,7 @@ import Foundation
 
 enum HaasRealtimeEvent {
     case partial(text: String)
-    case committed(id: String, text: String)
+    case committed(id: String, text: String, suggestion: String? = nil)
     case error(Error)
 }
 
@@ -10,7 +10,8 @@ struct HaasServerEvent: Decodable {
     let type: String
     let itemID: String?
     let delta: String?
-    var transcript: String?
+    let transcript: String?
+    var dictionarySuggestion: String?
     let audioStartMS: Int?
     let audioEndMS: Int?
     let stop: String?
@@ -46,6 +47,7 @@ struct HaasRealtimeTranscript {
     private var itemOrder: [String] = []
     private var committedIDs: Set<String> = []
     private var completed: [String: String] = [:]
+    private var suggestions: [String: String] = [:]
     private var deltas: [String: String] = [:]
     private var emittedIDs: Set<String> = []
 
@@ -86,6 +88,7 @@ struct HaasRealtimeTranscript {
             }
             remember(id)
             completed[id] = text
+            suggestions[id] = event.dictionarySuggestion
             deltas.removeValue(forKey: id)
             return completedEvents() + [.partial(text: preview)]
         case "conversation.item.input_audio_transcription.failed", "error":
@@ -111,7 +114,7 @@ struct HaasRealtimeTranscript {
         for id in itemOrder {
             guard committedIDs.contains(id), let text = completed[id] else { break }
             if emittedIDs.insert(id).inserted {
-                events.append(.committed(id: id, text: text))
+                events.append(.committed(id: id, text: text, suggestion: suggestions.removeValue(forKey: id)))
             }
         }
         return events
