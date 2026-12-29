@@ -2,7 +2,7 @@ import Foundation
 
 struct HaasSessionTranscript {
     private let replacements: WordReplacementPlan
-    let vocabulary: HaasVocabularyMatcher
+    private let vocabulary: HaasVocabularyMatcher
     private var ledger = HaasSegmentLedger()
     private var committedIDs = Set<String>()
     private var finalizedIDs = Set<String>()
@@ -14,6 +14,10 @@ struct HaasSessionTranscript {
     }
 
     var text: String { ledger.fullText }
+
+    var dictionaryComparison: HaasDictionaryComparison {
+        HaasDictionaryComparison(matcher: vocabulary, replacements: replacements)
+    }
 
     mutating func commit(id: String, rawText: String) -> String? {
         guard committedIDs.insert(id).inserted else { return nil }

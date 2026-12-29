@@ -25,13 +25,15 @@ struct HaasDictionaryComparison {
     }
 
     private let matcher: HaasVocabularyMatcher
+    private let replacements: WordReplacementPlan
     private var plain = Boundaries()
     private var dictionary = Boundaries()
     private var pending: [Interval: HaasServerEvent] = [:]
     private var suggestions: [Interval: String] = [:]
 
-    init(matcher: HaasVocabularyMatcher) {
+    init(matcher: HaasVocabularyMatcher, replacements: WordReplacementPlan) {
         self.matcher = matcher
+        self.replacements = replacements
     }
 
     var waitingForDictionary: Bool { !pending.isEmpty }
@@ -61,8 +63,11 @@ struct HaasDictionaryComparison {
 
     private func checked(_ original: HaasServerEvent, suggestion: String) -> HaasServerEvent {
         var result = original
-        if let text = original.transcript {
-            result.transcript = matcher.verifiedText(plain: text, suggested: suggestion)
+        if let text = original.transcript, text != suggestion,
+            matcher.verifiedText(plain: text, suggested: suggestion) == suggestion,
+            replacements.preservesMatches(from: text, to: suggestion)
+        {
+            result.transcript = suggestion
         }
         return result
     }

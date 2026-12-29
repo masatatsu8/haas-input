@@ -34,7 +34,8 @@ final class HaasTransportTests: XCTestCase {
         let matcher = HaasVocabularyMatcher(entries: [
             HaasVocabularyEntry(id: UUID(), writtenForm: "株式会社NOVA", readings: ["かぶしきかいしゃのば"], category: .company),
         ])
-        var comparison = HaasDictionaryComparison(matcher: matcher)
+        var delivery = HaasSessionTranscript(replacements: try WordReplacementPlan(records: []), vocabulary: matcher)
+        var comparison = delivery.dictionaryComparison
         try markSpeech("plain", start: 500, end: 4200, dictionary: false, in: &comparison)
         try markSpeech("hint", start: 500, end: 4200, dictionary: true, in: &comparison)
         let plain = try completion("plain", "株式会社ノバの佐藤太郎です。")
@@ -43,16 +44,43 @@ final class HaasTransportTests: XCTestCase {
         let result = try XCTUnwrap(comparison.receive(completion("hint", "株式会社NOVAです。"), fromDictionary: true))
         XCTAssertFalse(comparison.waitingForDictionary)
         XCTAssertEqual(result.itemID, "plain")
-        var delivery = HaasSessionTranscript(replacements: try WordReplacementPlan(records: []), vocabulary: matcher)
         let text = try XCTUnwrap(result.transcript)
         XCTAssertEqual(delivery.commit(id: "plain", rawText: text), "株式会社NOVAの佐藤太郎です。")
+    }
+
+    func testPairedSuggestionsRespectExplicitReplacementsAndTheirOutput() throws {
+        let matcher = HaasVocabularyMatcher(entries: [
+            HaasVocabularyEntry(id: UUID(), writtenForm: "Haas", readings: ["ハース"], category: .product),
+            HaasVocabularyEntry(id: UUID(), writtenForm: "NOVA", readings: ["Nova Works"], category: .product),
+        ])
+        for (source, target, plain, hint, expected) in [
+            ("マース", "火星", "マースの件", "Haasの件", "火星の件"),
+            ("マース", "火星", "マースとマース", "Haasとマース", "火星と火星"),
+            ("惑星", "マース", "マースの件", "Haasの件", "マースの件"),
+            ("マースの件", "火星の話", "マースの件", "Haasの件", "火星の話"),
+            ("nova works", "新星", "Nova Worksの件", "NOVAの件", "新星の件"),
+            ("Work", "作業", "Nova Worksの件", "NOVAの件", "NOVAの件"),
+            ("予定", "予定表", "予定とマース", "予定とHaas", "予定表とHaas"),
+        ] {
+            let plan = try WordReplacementPlan(records: [
+                .init(id: UUID(), originalText: source, replacementText: target, dateAdded: Date()),
+            ])
+            var transcript = HaasSessionTranscript(replacements: plan, vocabulary: matcher)
+            var comparison = transcript.dictionaryComparison
+            try markSpeech("a", start: 0, end: 950, dictionary: false, in: &comparison)
+            try markSpeech("x", start: 0, end: 950, dictionary: true, in: &comparison)
+            XCTAssertNil(comparison.receive(try completion("x", hint), fromDictionary: true))
+            let result = comparison.receive(try completion("a", plain), fromDictionary: false)
+            let raw = try XCTUnwrap(result?.transcript)
+            XCTAssertEqual(transcript.commit(id: "a", rawText: raw), expected, source)
+        }
     }
 
     func testPairingUsesBothBoundariesAndNeverMixesNeighboringSpeech() throws {
         let matcher = HaasVocabularyMatcher(entries: [
             HaasVocabularyEntry(id: UUID(), writtenForm: "Haas", readings: ["ハース"], category: .product),
         ])
-        var comparison = HaasDictionaryComparison(matcher: matcher)
+        var comparison = HaasDictionaryComparison(matcher: matcher, replacements: try WordReplacementPlan(records: []))
         try markSpeech("a", start: 100, end: 950, dictionary: false, in: &comparison)
         try markSpeech("b", start: 1200, end: 2050, dictionary: false, in: &comparison)
         try markSpeech("x", start: 1200, end: 2050, dictionary: true, in: &comparison)

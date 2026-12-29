@@ -35,8 +35,11 @@ final class HaasVocabularyMatcherTests: XCTestCase {
         ] {
             XCTAssertEqual(matcher.verifiedText(plain: original, suggested: hint), original)
         }
-        let ambiguous = HaasVocabularyMatcher(entries: [entry("Haas", ["ハース"]), entry("Base", ["バース"])])
-        XCTAssertEqual(ambiguous.verifiedText(plain: "マース", suggested: "Haas"), "マース")
+        let competing = [entry("Haas", ["ハース"]), entry("Base", ["バース"])]
+        for entries in [competing, competing + [entry("Birth", ["バース"])]] {
+            let ambiguous = HaasVocabularyMatcher(entries: entries)
+            XCTAssertEqual(ambiguous.verifiedText(plain: "マース", suggested: "Haas"), "マース")
+        }
     }
 
     func testSpokenEnglishAliasOnlyReplacesItsOwnSpan() {

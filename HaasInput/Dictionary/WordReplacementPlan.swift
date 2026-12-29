@@ -83,6 +83,29 @@ struct WordReplacementPlan {
         return result
     }
 
+    /// 辞書候補の採用で置換元や保護対象の表記を失わないか調べる。置換は区間の確定時に一度だけ行う。
+    func preservesMatches(from plain: String, to candidate: String) -> Bool {
+        func count(_ rule: PreparedRule, in text: String) -> Int {
+            if let regex = rule.regex {
+                return regex.numberOfMatches(in: text, range: NSRange(text.startIndex..., in: text))
+            }
+            var matches = 0
+            var start = text.startIndex
+            while let range = text.range(of: rule.original, options: .caseInsensitive, range: start..<text.endIndex) {
+                matches += 1
+                start = range.upperBound
+            }
+            return matches
+        }
+        for rule in rules {
+            let originalCount = count(rule, in: plain)
+            if originalCount > 0, count(rule, in: candidate) < originalCount { return false }
+        }
+        return replacementTexts.allSatisfy { text in
+            !plain.contains(text) || candidate.ranges(of: text).count >= plain.ranges(of: text).count
+        }
+    }
+
     private static func usesWordBoundaries(for text: String) -> Bool {
         let nonSpacedScripts: [ClosedRange<UInt32>] = [
             0x3040...0x309F,

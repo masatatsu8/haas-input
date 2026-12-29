@@ -65,9 +65,11 @@ struct HaasVocabularyMatcher {
                     let key = Self.key(forReading: original),
                     key.count >= Self.minimumKeyLength, formsByKey[key] == nil, !ambiguousKeys.contains(key)
                 else { continue }
-                let near = formsByKey.filter { reading, _ in
+                func isNear(_ reading: String) -> Bool {
                     reading.count == key.count && zip(reading, key).filter { $0 != $1 }.count == 1
                 }
+                guard !ambiguousKeys.contains(where: isNear) else { continue }
+                let near = formsByKey.filter { isNear($0.key) }
                 if !near.isEmpty, near.values.allSatisfy({ $0 == form }) { return suggested }
             }
         }

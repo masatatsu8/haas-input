@@ -74,7 +74,7 @@ final class HaasRealtimeClient {
         return readings.isEmpty ? name : name + "=" + readings.joined(separator: ",")
     }
 
-    func connect(vocabulary: String, matcher: HaasVocabularyMatcher) async throws {
+    func connect(vocabulary: String, comparison: HaasDictionaryComparison) async throws {
         guard state == .idle else { throw HaasRuntimeError.protocolViolation("接続はセッションごとに一度だけ開始します。") }
         state = .connecting
         do {
@@ -107,7 +107,7 @@ final class HaasRealtimeClient {
             try checkActive()
             let settings = Self.transcriptionSettings(vocabulary: vocabulary)
             if settings["keywords"] != nil {
-                startDictionary(session.webSocketTask(with: url), settings: settings, matcher: matcher)
+                startDictionary(session.webSocketTask(with: url), settings: settings, comparison: comparison)
             }
             state = .connected
         } catch {
@@ -134,9 +134,11 @@ final class HaasRealtimeClient {
     }
 
     // 辞書なしの認識を主経路とし、同じサーバーに同じ音声を送る。補助側が遅れても録音は止めない。
-    private func startDictionary(_ socket: URLSessionWebSocketTask, settings: [String: Any], matcher: HaasVocabularyMatcher) {
+    private func startDictionary(
+        _ socket: URLSessionWebSocketTask, settings: [String: Any], comparison: HaasDictionaryComparison
+    ) {
         let (queue, continuation) = AsyncStream<URLSessionWebSocketTask.Message>.makeStream(bufferingPolicy: .bufferingOldest(128))
-        comparison = HaasDictionaryComparison(matcher: matcher)
+        self.comparison = comparison
         dictionaryQueue = continuation
         dictionarySocket = socket
         socket.maximumMessageSize = 1_048_576
