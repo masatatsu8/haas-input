@@ -387,7 +387,7 @@ final class HaasEngine: ObservableObject {
             let row = Transcription(
                 text: text, duration: recording.duration,
                 audioFileURL: hasAudio ? recording.audioURL.absoluteString : nil,
-                transcriptionModelName: "Haas-ja Q8", transcriptionStatus: status
+                transcriptionModelName: HaasRuntimeConfiguration.modelDisplayName, transcriptionStatus: status
             )
             modelContext.insert(row)
             if let session = recording.session { pendingHistoryLinks[row.id] = session.sessionID }
@@ -477,7 +477,7 @@ final class HaasEngine: ObservableObject {
             runtime: try settings.runtimeConfiguration(), words: try settings.vocabularySnapshot(),
             inputTarget: options.inputTarget, onPartialTranscript: options.onPartialTranscript,
             replacementPlan: options.replacementPlan,
-            vocabularyEntries: try settings.vocabularyEntriesSnapshot(), punctuationMode: options.punctuationMode,
+            vocabularyEntries: try settings.recognitionEntriesSnapshot(), punctuationMode: options.punctuationMode,
             delivery: options.delivery, onFailure: options.onFailure
         )
     }

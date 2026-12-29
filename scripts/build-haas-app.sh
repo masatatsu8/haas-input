@@ -42,27 +42,32 @@ STAGING=$(mktemp -d "$OUTPUT_ROOT/.haas-stage.XXXXXX")
 trap 'rm -rf "$STAGING"' EXIT
 APP="$STAGING/$APP_NAME.app"
 ditto "$BUILD_ROOT/Build/Products/$CONFIGURATION/$APP_NAME.app" "$APP"
-ditto "$PROJECT_ROOT/.local-dependencies/haas-runtime" "$APP/Contents/Resources/Haas"
 cp "$PROJECT_ROOT/LICENSE" "$APP/Contents/Resources/VOICEINK-LICENSE"
 cp "$PACKAGE_ROOT/checkouts/swift-atomics/LICENSE.txt" "$APP/Contents/Resources/SWIFT-ATOMICS-LICENSE"
 
-codesign --force --sign "$SIGNING_IDENTITY" "$APP/Contents/Resources/Haas/libspeech.3.dylib"
-codesign --force --sign "$SIGNING_IDENTITY" "$APP/Contents/Resources/Haas/speech"
-python3 - "$APP/Contents/Resources/Haas" "$BUNDLE_MODELS" <<'PY'
+python3 - "$PROJECT_ROOT/.local-dependencies/haas-runtime" "$APP/Contents/Resources/Haas" \
+    "$BUNDLE_MODELS" "$SIGNING_IDENTITY" <<'PY'
 import hashlib
 import json
 from pathlib import Path
+import shutil
+import subprocess
 import sys
 
-root = Path(sys.argv[1])
-manifest = json.loads((root / "manifest.json").read_text())
-manifest["bundles_models"] = sys.argv[2] == "1"
-if not manifest["bundles_models"]:
-    for name in ("Haas-616M-ja-v1.0-Q8_0.gguf", "silero-vad.gguf"):
-        (root / name).unlink()
+source, root = map(Path, sys.argv[1:3])
+manifest = json.loads((source / "manifest.json").read_text())
+manifest["bundles_models"] = sys.argv[3] == "1"
+root.mkdir()
+for name in manifest["files"]:
+    if Path(name).name != name:
+        raise ValueError(f"Invalid runtime filename: {name}")
+    if name.endswith(".gguf") and not manifest["bundles_models"]:
+        continue
+    shutil.copy(source / name, root / name)
 manifest["signed_files"] = {}
-for name in ("speech", "libspeech.3.dylib"):
+for name in ("libspeech.4.dylib", "speech"):
     path = root / name
+    subprocess.run(["codesign", "--force", "--sign", sys.argv[4], str(path)], check=True)
     manifest["signed_files"][name] = {
         "sha256": hashlib.sha256(path.read_bytes()).hexdigest(), "size": path.stat().st_size,
     }

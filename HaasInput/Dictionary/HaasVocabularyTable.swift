@@ -2,6 +2,7 @@ import SwiftUI
 
 struct HaasVocabularyTable: View {
     let entries: [HaasVocabularyEntry]
+    let automaticReadings: [UUID: [String]]
     let loadError: String?
     let transferMessage: String?
     let onAdd: () -> Void
@@ -19,7 +20,8 @@ struct HaasVocabularyTable: View {
         return entries.filter { entry in
             (category == nil || entry.category == category)
                 && (query.isEmpty || entry.writtenForm.localizedStandardContains(query)
-                    || entry.readings.contains { $0.localizedStandardContains(query) })
+                    || entry.readings.contains { $0.localizedStandardContains(query) }
+                    || automaticReadings[entry.id]?.contains { $0.localizedStandardContains(query) } == true)
         }
     }
 
@@ -47,7 +49,7 @@ struct HaasVocabularyTable: View {
             }
             .controlSize(.small)
 
-            Text("読み・別表記で認識を助け、対応する結果を正式表記へそろえます。変更は次の録音から反映されます。")
+            Text("読みから補った別表記には「自動」と表示します。変更は次の録音から反映されます。")
                 .haasFont(.caption)
                 .foregroundStyle(.secondary)
 
@@ -95,7 +97,8 @@ struct HaasVocabularyTable: View {
                 .width(min: 120 * textScale, ideal: 150 * textScale)
 
                 TableColumn("読み・別表記") { entry in
-                    let readings = entry.readings.joined(separator: " / ")
+                    let aliases = (automaticReadings[entry.id] ?? []).map { "\($0) (自動)" }
+                    let readings = (entry.readings + aliases).joined(separator: " / ")
                     Text(readings.isEmpty ? "指定なし" : readings)
                         .foregroundStyle(.secondary)
                         .lineLimit(1)

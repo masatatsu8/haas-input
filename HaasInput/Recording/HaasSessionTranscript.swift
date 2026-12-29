@@ -15,12 +15,13 @@ struct HaasSessionTranscript {
 
     var text: String { ledger.fullText }
 
-    mutating func commit(id: String, rawText: String) -> String? {
+    mutating func commit(id: String, rawText: String, suggestion: String? = nil) -> String? {
         guard committedIDs.insert(id).inserted else { return nil }
-        let formatted = vocabulary.apply(
-            to: replacements.apply(to: rawText),
-            protecting: replacements.replacementTexts
-        )
+        let replaced = replacements.apply(to: rawText)
+        let verified = vocabulary.verifiedText(
+            plain: rawText, suggested: suggestion, afterReplacements: replaced,
+            protecting: replacements.replacementTexts)
+        let formatted = vocabulary.apply(to: verified, protecting: replacements.replacementTexts)
         rawCommittedText += rawText
         ledger.append(id: id, text: formatted)
         return formatted

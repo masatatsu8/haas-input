@@ -20,7 +20,7 @@ final class HaasModelAssetFixture: @unchecked Sendable {
         let helper = bundle.appendingPathComponent("speech")
         try Data("#!/bin/sh\nexit 0\n".utf8).write(to: helper)
         try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: helper.path)
-        try Data("library fixture".utf8).write(to: bundle.appendingPathComponent("libspeech.3.dylib"))
+        try Data("library fixture".utf8).write(to: bundle.appendingPathComponent("libspeech.4.dylib"))
         modelBody = largeModel ? Data(count: 262_144) : Data("abc".utf8)
         let smallHash = "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
         let modelHash = largeModel ? "8a39d2abd3999ab73c34db2476849cddf303ce389b35826850f9a700589b4a90" : smallHash
@@ -36,7 +36,7 @@ final class HaasModelAssetFixture: @unchecked Sendable {
             HaasModelHTTPFixture.register(url, state: state)
         }
         let document: [String: Any] = ["model_revision": revision, "vad_revision": revision,
-            "model_layout": 4, "model_quantization": "Q8_0", "sources": sources, "files": files]
+            "model_layout": 8, "model_quantization": "Q8_0", "sources": sources, "files": files]
         let manifestURL = bundle.appendingPathComponent("manifest.json")
         try JSONSerialization.data(withJSONObject: document).write(to: manifestURL)
         manifest = try HaasModelManifest(contentsOf: manifestURL)

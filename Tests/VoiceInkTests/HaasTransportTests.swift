@@ -3,6 +3,121 @@ import XCTest
 @testable import VoiceInk
 
 final class HaasTransportTests: XCTestCase {
+    func testRealtimeDictionarySendsOneKeywordPerEntryAndKeepsReadingsTogether() throws {
+        let settings = HaasRealtimeClient.transcriptionSettings(
+            vocabulary: "Haas=ハース,はーす\nJiHAN Prime=ジハンプライム,自販プライム\nFoo, Inc.")
+        let data = try JSONSerialization.data(withJSONObject: settings)
+        let request = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
+        XCTAssertEqual(request["model"] as? String, "Haas-ja-v1.5")
+        XCTAssertEqual(request["keywords"] as? [String], [
+            "Haas=ハース,はーす", "JiHAN Prime=ジハンプライム,自販プライム", "Foo, Inc.",
+        ])
+        XCTAssertEqual(request["keywords_guard"] as? Bool, true)
+        XCTAssertNil(request["keywords_alpha"])
+        XCTAssertNil(request["words"])
+        XCTAssertNil(request["words_alpha"])
+        XCTAssertNil(request["words_guard"])
+    }
+
+    func testLegacyFullWidthSeparatorsCannotCreateUnintendedKeywords() {
+        let settings = HaasRealtimeClient.transcriptionSettings(
+            vocabulary: "A＝B=エーイコールビー\n製品=サンプル、試作,サンプル，試作,サンプル\n開発、運用")
+        XCTAssertEqual(settings["keywords"] as? [String], ["製品=サンプル", "開発、運用"])
+    }
+
+    func testRealtimeOmitsKeywordOptionsWithoutADictionary() {
+        let settings = HaasRealtimeClient.transcriptionSettings(vocabulary: "")
+        XCTAssertEqual(settings as? [String: String], ["model": "Haas-ja-v1.5", "language": "ja"])
+    }
+
+    func testDictionaryCannotSwallowANameBetweenACompanyAndTheEndOfASentence() throws {
+        let matcher = HaasVocabularyMatcher(entries: [
+            HaasVocabularyEntry(id: UUID(), writtenForm: "株式会社NOVA", readings: ["かぶしきかいしゃのば"], category: .company),
+        ])
+        var delivery = HaasSessionTranscript(replacements: try WordReplacementPlan(records: []), vocabulary: matcher)
+        var comparison = HaasDictionaryComparison()
+        try markSpeech("plain", start: 500, end: 4200, dictionary: false, in: &comparison)
+        try markSpeech("hint", start: 500, end: 4200, dictionary: true, in: &comparison)
+        let plain = try completion("plain", "株式会社ノバの佐藤太郎です。")
+        XCTAssertNil(comparison.receive(plain, fromDictionary: false))
+        XCTAssertTrue(comparison.waitingForDictionary)
+        let result = try XCTUnwrap(comparison.receive(completion("hint", "株式会社NOVAです。"), fromDictionary: true))
+        XCTAssertFalse(comparison.waitingForDictionary)
+        XCTAssertEqual(result.itemID, "plain")
+        let text = try XCTUnwrap(result.transcript)
+        XCTAssertEqual(delivery.commit(id: "plain", rawText: text, suggestion: result.dictionarySuggestion), "株式会社NOVAの佐藤太郎です。")
+    }
+
+    func testPairedSuggestionsRespectExplicitReplacementsAndTheirOutput() throws {
+        let matcher = HaasVocabularyMatcher(entries: [
+            HaasVocabularyEntry(id: UUID(), writtenForm: "Haas", readings: ["ハース"], category: .product),
+            HaasVocabularyEntry(id: UUID(), writtenForm: "NOVA", readings: ["Nova Works"], category: .product),
+        ])
+        for (source, target, plain, hint, expected) in [
+            ("マース", "火星", "マースの件", "Haasの件", "火星の件"),
+            ("マース", "火星", "マースとマース", "Haasとマース", "火星と火星"),
+            ("惑星", "マース", "マースの件", "Haasの件", "マースの件"),
+            ("マースの件", "火星の話", "マースの件", "Haasの件", "火星の話"),
+            ("nova works", "新星", "Nova Worksの件", "NOVAの件", "新星の件"),
+            ("Work", "作業", "Nova Worksの件", "NOVAの件", "NOVAの件"),
+            ("テスト", "テスト済み", "テストとマース", "テストとHaas", "テスト済みとHaas"),
+            ("予定事項", "新", "予定事項マースの件", "予定事項Haasの件", "火星ースの件"),
+        ] {
+            let plan = try WordReplacementPlan(records: [
+                .init(id: UUID(), originalText: source, replacementText: target, dateAdded: Date()),
+                .init(id: UUID(), originalText: "新マ", replacementText: "火星", dateAdded: Date()),
+            ])
+            var transcript = HaasSessionTranscript(replacements: plan, vocabulary: matcher)
+            var comparison = HaasDictionaryComparison()
+            try markSpeech("a", start: 0, end: 950, dictionary: false, in: &comparison)
+            try markSpeech("x", start: 0, end: 950, dictionary: true, in: &comparison)
+            XCTAssertNil(comparison.receive(try completion("x", hint), fromDictionary: true))
+            let result = try XCTUnwrap(comparison.receive(completion("a", plain), fromDictionary: false))
+            var transport = HaasRealtimeTranscript()
+            _ = try transport.receive(event("input_audio_buffer.committed", id: "a"))
+            let events = try transport.receive(result)
+            guard case .committed(let id, let raw, let suggestion) = events.first else {
+                return XCTFail("No committed segment")
+            }
+            XCTAssertEqual(raw, plain)
+            XCTAssertEqual(suggestion, hint)
+            XCTAssertEqual(transcript.commit(id: id, rawText: raw, suggestion: suggestion), expected, source)
+            XCTAssertEqual(transcript.preview(rawText: transport.preview + "です"), expected + "です", source)
+        }
+    }
+
+    func testPairingUsesBothBoundariesAndNeverMixesNeighboringSpeech() throws {
+        var comparison = HaasDictionaryComparison()
+        try markSpeech("a", start: 100, end: 950, dictionary: false, in: &comparison)
+        try markSpeech("b", start: 1200, end: 2050, dictionary: false, in: &comparison)
+        try markSpeech("x", start: 1200, end: 2050, dictionary: true, in: &comparison)
+        try markSpeech("y", start: 100, end: 900, dictionary: true, in: &comparison)
+        for id in ["x", "y"] {
+            XCTAssertNil(comparison.receive(try completion(id, "Haasです。"), fromDictionary: true))
+        }
+        XCTAssertNil(comparison.receive(try completion("a", "マースです。"), fromDictionary: false))
+        let result = comparison.receive(try completion("b", "マースです。"), fromDictionary: false)
+        XCTAssertEqual(result?.itemID, "b")
+        XCTAssertEqual(result?.transcript, "マースです。")
+        XCTAssertEqual(result?.dictionarySuggestion, "Haasです。")
+        XCTAssertEqual(comparison.unverified.map(\.itemID), ["a"])
+        XCTAssertEqual(comparison.unverified.map(\.transcript), ["マースです。"])
+    }
+
+    private func markSpeech(
+        _ id: String, start: Int, end: Int, dictionary: Bool, in comparison: inout HaasDictionaryComparison
+    ) throws {
+        for (kind, field, value) in [("started", "audio_start_ms", start), ("stopped", "audio_end_ms", end)] {
+            let payload: [String: Any] = ["type": "input_audio_buffer.speech_\(kind)", "item_id": id, field: value]
+            let data = try JSONSerialization.data(withJSONObject: payload)
+            _ = comparison.receive(try JSONDecoder().decode(HaasServerEvent.self, from: data), fromDictionary: dictionary)
+        }
+    }
+
+    private func completion(_ id: String, _ text: String) throws -> HaasServerEvent {
+        try event("conversation.item.input_audio_transcription.completed", id: id, transcript: text, stop: "complete")
+    }
+
     func testFinalTextReplacesDeltasAndDuplicateCompletionDoesNotRedeliver() throws {
         var transcript = HaasRealtimeTranscript()
         _ = try transcript.receive(event("input_audio_buffer.speech_started", id: "a"))
@@ -134,7 +249,7 @@ final class HaasTransportTests: XCTestCase {
 
     private func commits(_ events: [HaasRealtimeEvent]) -> [(id: String, text: String)] {
         events.compactMap {
-            if case .committed(let id, let text) = $0 { return (id, text) }
+            if case .committed(let id, let text, _) = $0 { return (id, text) }
             return nil
         }
     }

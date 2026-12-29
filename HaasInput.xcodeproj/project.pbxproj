@@ -32,6 +32,7 @@
 		112FAA29945C3D2964E4D30B /* ClamshellStateMonitor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0EDCC9B7EC02CA0F0D6A7C51 /* ClamshellStateMonitor.swift */; };
 		1134348A52D7949B1790C390 /* PlaybackController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 323534ACDD7A73FD4EE2742D /* PlaybackController.swift */; };
 		11698A1FD3CBAE97C106C10D /* HaasUsageRecorderTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C735A92FDC662F37F02594C3 /* HaasUsageRecorderTests.swift */; };
+		119E27B9FBFA8158CDEE2ABD /* HaasDictionaryComparison.swift in Sources */ = {isa = PBXBuildFile; fileRef = A8A469276C9027D40FBBD41A /* HaasDictionaryComparison.swift */; };
 		11EB9B5489DBE456F152C461 /* Recorder.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7DF285B8ED976FFF3AEA7400 /* Recorder.swift */; };
 		11FE7DF255C54CDEC42B6826 /* HaasApplicationDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6A43ECD840FFFB1D8CD9DAD0 /* HaasApplicationDelegate.swift */; };
 		1354F45FD8713E8EDE3A6BC0 /* HaasModelPreparation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2D291ED04BC2AC24A582D01A /* HaasModelPreparation.swift */; };
@@ -48,6 +49,7 @@
 		1BCD0C67A548FE20AA1552C8 /* HaasAppModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA16969CB30EFBA8792AA850 /* HaasAppModel.swift */; };
 		1BD60665252EE34938A1DAAA /* HaasSettingsStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 64F68AF12D120E819F86EA8F /* HaasSettingsStore.swift */; };
 		1C04C06C57A8D77A374327C8 /* HaasEditTrackerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 016038518ECFF9CF525C45FF /* HaasEditTrackerTests.swift */; };
+		1CBC71056634420E7EA16467 /* HaasVocabularyAliases.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9A52F0708BBC54BDC50473FB /* HaasVocabularyAliases.swift */; };
 		1E358B33DD5E6B21C3236B6E /* Shortcut.swift in Sources */ = {isa = PBXBuildFile; fileRef = 31A2FB963F0C1BBB01CE53E5 /* Shortcut.swift */; };
 		1EBB306B605C0CE280ED98C0 /* ShortcutPreviewView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D607C2C3FE7D23001F275E2F /* ShortcutPreviewView.swift */; };
 		1F5D2E12AA13075A6F75BB76 /* HaasSessionTranscript.swift in Sources */ = {isa = PBXBuildFile; fileRef = CA002A70634D247A918F9BAE /* HaasSessionTranscript.swift */; };
@@ -79,6 +81,7 @@
 		31C8202240EF09A1F731596D /* HaasVocabularyEditor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 836F474266D2DEF23A11A7A2 /* HaasVocabularyEditor.swift */; };
 		32E285AD83E945D2F14CCF4E /* HaasModelPreparationView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3A4B85CF57175B820A891729 /* HaasModelPreparationView.swift */; };
 		381030E5087E66A5E8DDC161 /* AppAppearancePreference.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7B6348E5F342B284523FDCC /* AppAppearancePreference.swift */; };
+		396C065BF7759B2E8165EEB0 /* HaasDictionaryComparison.swift in Sources */ = {isa = PBXBuildFile; fileRef = A8A469276C9027D40FBBD41A /* HaasDictionaryComparison.swift */; };
 		399E58F3FDB1BFDB98B8387A /* HaasPunctuationMode.swift in Sources */ = {isa = PBXBuildFile; fileRef = BA7BA02DD99D2ACD7E4FECAD /* HaasPunctuationMode.swift */; };
 		39B4E47A02DEE83533155563 /* HaasWordReplacementView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 272BA3FBCFD31078A937973D /* HaasWordReplacementView.swift */; };
 		39E7E8787CD6B54E49A3F748 /* HaasModelCache.swift in Sources */ = {isa = PBXBuildFile; fileRef = E42D2C872AD7752280CB5021 /* HaasModelCache.swift */; };
@@ -157,6 +160,7 @@
 		7631921640C41999E5C686D1 /* Transcription.swift in Sources */ = {isa = PBXBuildFile; fileRef = D4CC984303DD9E837F99985F /* Transcription.swift */; };
 		79A8A93BB4DD0B0E579CB76D /* ShortcutEventTap.swift in Sources */ = {isa = PBXBuildFile; fileRef = 56F15889EC38DBA04A3EE6D5 /* ShortcutEventTap.swift */; };
 		7ACAC157F74089ECFA35BED0 /* HaasVocabularyEntry.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2DCE7FB53BB181FDEF2D1D1E /* HaasVocabularyEntry.swift */; };
+		7D876C4E135CD78C3561FDEC /* HaasVocabularyAliasesTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 15D544631AE2489237030784 /* HaasVocabularyAliasesTests.swift */; };
 		7E064BE53BA08514FD34AB38 /* sound1.wav in Resources */ = {isa = PBXBuildFile; fileRef = 1DFD670ACFAD0A11C279C103 /* sound1.wav */; };
 		7E56AC88EEACDFF9FC72184B /* HaasErrorPresentation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9EE57668F0E630BE5C7AC229 /* HaasErrorPresentation.swift */; };
 		7EE51F51942B0C22F735E1C8 /* HaasCorrectionSuggesterTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6C20FCBD32F5933C91876B08 /* HaasCorrectionSuggesterTests.swift */; };
@@ -255,6 +259,7 @@
 		D0311E3B38D2391B8F1CD64D /* HaasEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0F17DE586683C1F2DB70FEF0 /* HaasEngine.swift */; };
 		D06D013C12C7D9F0654C64C6 /* HaasAppConfiguration.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7FAD7A0285E9DC512F143D28 /* HaasAppConfiguration.swift */; };
 		D1B5035CF492C50FAA8DFC32 /* HaasModelPreparation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2D291ED04BC2AC24A582D01A /* HaasModelPreparation.swift */; };
+		D2B824EBFCE3AAFFD2771AC0 /* HaasVocabularyAliases.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9A52F0708BBC54BDC50473FB /* HaasVocabularyAliases.swift */; };
 		D2EB4669C37D76EDD2FE5F03 /* HaasPermissions.swift in Sources */ = {isa = PBXBuildFile; fileRef = B111E3C60CDCBFBA21745CF5 /* HaasPermissions.swift */; };
 		D39E4410E93FB887C85FA4B1 /* ShortcutValidator.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3889E300C0B835F300D37E3 /* ShortcutValidator.swift */; };
 		D413F25E91EAF6EBFE3E3C1F /* HaasCorrectionPanelModelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B5704D2EA66BF3933E4FF893 /* HaasCorrectionPanelModelTests.swift */; };
@@ -361,6 +366,7 @@
 		11D7810B9A5A083205CF0F64 /* HaasUsageWordingTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HaasUsageWordingTests.swift; sourceTree = "<group>"; };
 		138FDA68F21CF0FCF6986461 /* UserDefaultsManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UserDefaultsManager.swift; sourceTree = "<group>"; };
 		15558774A3704F38C8075F24 /* AppNotifications.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppNotifications.swift; sourceTree = "<group>"; };
+		15D544631AE2489237030784 /* HaasVocabularyAliasesTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HaasVocabularyAliasesTests.swift; sourceTree = "<group>"; };
 		1669B96CD439EE39470DF536 /* AudioDeviceManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AudioDeviceManager.swift; sourceTree = "<group>"; };
 		1715638023F1FB22206ED0A4 /* AppStorageIdentity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppStorageIdentity.swift; sourceTree = "<group>"; };
 		174526B88CEDD0D03E9AFBE7 /* HaasInputDeliveryTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HaasInputDeliveryTests.swift; sourceTree = "<group>"; };
@@ -455,6 +461,7 @@
 		94D801E6402277E98DC3DB2B /* WordReplacementVariants.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WordReplacementVariants.swift; sourceTree = "<group>"; };
 		980E24E5B5961D76FBD47B11 /* HaasPunctuationFormatterTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HaasPunctuationFormatterTests.swift; sourceTree = "<group>"; };
 		99B97D90AE7E1C3C93CE8231 /* HaasPTTRecordingTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HaasPTTRecordingTests.swift; sourceTree = "<group>"; };
+		9A52F0708BBC54BDC50473FB /* HaasVocabularyAliases.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HaasVocabularyAliases.swift; sourceTree = "<group>"; };
 		9BBF0571BE27322BC8D0D834 /* ShortcutStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShortcutStore.swift; sourceTree = "<group>"; };
 		9D4591CB71BF024382B69D32 /* HaasSpeechServer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HaasSpeechServer.swift; sourceTree = "<group>"; };
 		9EE57668F0E630BE5C7AC229 /* HaasErrorPresentation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HaasErrorPresentation.swift; sourceTree = "<group>"; };
@@ -465,6 +472,7 @@
 		A6A5CFF50FCD4D9730185A8B /* HaasHeldPeriodSessionTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HaasHeldPeriodSessionTests.swift; sourceTree = "<group>"; };
 		A700301D0941C15197CC40F6 /* HaasHistoryAudioPlayer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HaasHistoryAudioPlayer.swift; sourceTree = "<group>"; };
 		A7B6348E5F342B284523FDCC /* AppAppearancePreference.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppAppearancePreference.swift; sourceTree = "<group>"; };
+		A8A469276C9027D40FBBD41A /* HaasDictionaryComparison.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HaasDictionaryComparison.swift; sourceTree = "<group>"; };
 		A91514068E4FBF66F2E38082 /* HaasProofreadValidator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HaasProofreadValidator.swift; sourceTree = "<group>"; };
 		A93D29950AB3B311E9CE4238 /* HaasRecorderPresentation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HaasRecorderPresentation.swift; sourceTree = "<group>"; };
 		A9B4C956D6CB8714452E4533 /* RecorderScreenResolver.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecorderScreenResolver.swift; sourceTree = "<group>"; };
@@ -549,6 +557,7 @@
 			isa = PBXGroup;
 			children = (
 				2E8FCFD8AFD9B13119F75FFA /* HaasApplePunctuationGenerator.swift */,
+				A8A469276C9027D40FBBD41A /* HaasDictionaryComparison.swift */,
 				9EE57668F0E630BE5C7AC229 /* HaasErrorPresentation.swift */,
 				062FAD0D605D0CF593BCF58C /* HaasModelAssetFile.swift */,
 				7EA2488583088673D68DE82E /* HaasModelAssets.swift */,
@@ -580,6 +589,7 @@
 				EC171B28744DFF850DE5A3F6 /* HaasJapaneseReading.swift */,
 				64F68AF12D120E819F86EA8F /* HaasSettingsStore.swift */,
 				C3FB62EAC3F3537577E49C50 /* HaasSettingsStore+Runtime.swift */,
+				9A52F0708BBC54BDC50473FB /* HaasVocabularyAliases.swift */,
 				EC385987D7A91C2266F1BF16 /* HaasVocabularyArchive.swift */,
 				836F474266D2DEF23A11A7A2 /* HaasVocabularyEditor.swift */,
 				2DCE7FB53BB181FDEF2D1D1E /* HaasVocabularyEntry.swift */,
@@ -781,6 +791,7 @@
 				C735A92FDC662F37F02594C3 /* HaasUsageRecorderTests.swift */,
 				FE60B6FE73393F2DA195919F /* HaasUsageStatisticsTests.swift */,
 				11D7810B9A5A083205CF0F64 /* HaasUsageWordingTests.swift */,
+				15D544631AE2489237030784 /* HaasVocabularyAliasesTests.swift */,
 				CFEE7638B043FEACE56CD49E /* HaasVocabularyMatcherTests.swift */,
 				CACB22ECCF366584FAA1D03C /* ShortcutMonitorSyntheticInputTests.swift */,
 				D88BDC8B19209384117F873C /* WordReplacementServiceTests.swift */,
@@ -1147,6 +1158,7 @@
 				B47C1E96BA8F561C9E311E9A /* HaasCorrectionPanel.swift in Sources */,
 				68D5A5E9FC7CA5085CB60D97 /* HaasCorrectionSuggester.swift in Sources */,
 				632EA0268B42C5E3DC3046A2 /* HaasDictationSession.swift in Sources */,
+				396C065BF7759B2E8165EEB0 /* HaasDictionaryComparison.swift in Sources */,
 				3D0A51E78D33C7309CF82C4C /* HaasDictionaryView.swift in Sources */,
 				FA4B7194EC16578B9FE47729 /* HaasEditTracker.swift in Sources */,
 				D0311E3B38D2391B8F1CD64D /* HaasEngine.swift in Sources */,
@@ -1198,6 +1210,7 @@
 				5CFEC5F5E8A27A65E455AD5B /* HaasUsageView.swift in Sources */,
 				F882BE38C4D1F9D3030768CC /* HaasUsageWording.swift in Sources */,
 				7EFE4D57C36465C500FB915C /* HaasUserInputMonitor.swift in Sources */,
+				D2B824EBFCE3AAFFD2771AC0 /* HaasVocabularyAliases.swift in Sources */,
 				2BF27DF90A8525F0F1B70F78 /* HaasVocabularyArchive.swift in Sources */,
 				04B326ED7E7A9BAB399EB71A /* HaasVocabularyEditor.swift in Sources */,
 				8AB3905CB69E928A4D15DBAD /* HaasVocabularyEntry.swift in Sources */,
@@ -1280,6 +1293,7 @@
 				11698A1FD3CBAE97C106C10D /* HaasUsageRecorderTests.swift in Sources */,
 				FC5513FA4498326C70D2DD8C /* HaasUsageStatisticsTests.swift in Sources */,
 				DDD37A98DD50F82EF3B57468 /* HaasUsageWordingTests.swift in Sources */,
+				7D876C4E135CD78C3561FDEC /* HaasVocabularyAliasesTests.swift in Sources */,
 				552A10C4146C6F2CB5DB4D71 /* HaasVocabularyMatcherTests.swift in Sources */,
 				09D420E55CCD56346F394C7E /* ShortcutMonitorSyntheticInputTests.swift in Sources */,
 				6624C68F610DEB2F47B9EC56 /* WordReplacementServiceTests.swift in Sources */,
@@ -1317,6 +1331,7 @@
 				988830D89D623EB02064E8B3 /* HaasCorrectionPanel.swift in Sources */,
 				24ADDB564215AF4608451C16 /* HaasCorrectionSuggester.swift in Sources */,
 				8AAA2E72FD34F550F6D8C882 /* HaasDictationSession.swift in Sources */,
+				119E27B9FBFA8158CDEE2ABD /* HaasDictionaryComparison.swift in Sources */,
 				A76BF386E984599F21414A5A /* HaasDictionaryView.swift in Sources */,
 				AC9B61D89B5BBA7642B6F354 /* HaasEditTracker.swift in Sources */,
 				2EBE7730F398A66CC2831A89 /* HaasEngine.swift in Sources */,
@@ -1368,6 +1383,7 @@
 				A3DE74FACE5A6B8FF2123A93 /* HaasUsageView.swift in Sources */,
 				5B317C6F89A8C62914121A23 /* HaasUsageWording.swift in Sources */,
 				C21C57C8AF3D203B6E7D7102 /* HaasUserInputMonitor.swift in Sources */,
+				1CBC71056634420E7EA16467 /* HaasVocabularyAliases.swift in Sources */,
 				315331E874AA4D0560E67B60 /* HaasVocabularyArchive.swift in Sources */,
 				31C8202240EF09A1F731596D /* HaasVocabularyEditor.swift in Sources */,
 				7ACAC157F74089ECFA35BED0 /* HaasVocabularyEntry.swift in Sources */,
@@ -1525,7 +1541,7 @@
 				CLANG_WARN_UNREACHABLE_CODE = YES;
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 233;
+				CURRENT_PROJECT_VERSION = 235;
 				DEBUG_INFORMATION_FORMAT = dwarf;
 				DEVELOPMENT_LANGUAGE = ja;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
@@ -1545,7 +1561,7 @@
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				MACOSX_DEPLOYMENT_TARGET = 15.0;
-				MARKETING_VERSION = 0.3.3;
+				MARKETING_VERSION = 0.4.1;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
 				ONLY_ACTIVE_ARCH = YES;
@@ -1592,7 +1608,7 @@
 				CLANG_WARN_UNREACHABLE_CODE = YES;
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 233;
+				CURRENT_PROJECT_VERSION = 235;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				DEVELOPMENT_LANGUAGE = ja;
 				ENABLE_NS_ASSERTIONS = NO;
@@ -1606,7 +1622,7 @@
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				MACOSX_DEPLOYMENT_TARGET = 15.0;
-				MARKETING_VERSION = 0.3.3;
+				MARKETING_VERSION = 0.4.1;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
 				ONLY_ACTIVE_ARCH = YES;

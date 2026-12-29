@@ -38,6 +38,7 @@ final class HaasSpeechServer {
         child.arguments = [
             "serve", configuration.modelURL.path, configuration.vadModelURL.path,
             "--host", "127.0.0.1", "--port", "0", "--threads", "4", "--device", "MTL0",
+            "--chunk-size-ms", "160", "--right-context-ms", "640",
         ]
         child.standardInput = FileHandle.nullDevice
         child.standardOutput = pipe

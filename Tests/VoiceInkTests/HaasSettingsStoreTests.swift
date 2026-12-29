@@ -3,6 +3,27 @@ import XCTest
 
 @MainActor
 final class HaasSettingsStoreTests: XCTestCase {
+    func testExistingReadingsGainAliasesAtRecognitionOnly() async throws {
+        let suite = "HaasAliases.\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let store = HaasSettingsStore(defaults: defaults)
+        try store.saveEntry(writtenForm: "株式会社NOVA", readings: ["かぶしきかいしゃのば"], category: .company)
+        let saved = defaults.data(forKey: "HaasVocabularyEntriesV1")
+        let reloaded = HaasSettingsStore(defaults: defaults)
+        let options = try HaasRealtimeClient.transcriptionSettings(vocabulary: reloaded.vocabularySnapshot())
+        XCTAssertEqual(options["keywords"] as? [String], ["株式会社NOVA=かぶしきかいしゃのば,株式会社ノバ"])
+        XCTAssertEqual(defaults.data(forKey: "HaasVocabularyEntriesV1"), saved)
+        let exported = try HaasVocabularyArchive.decode(reloaded.exportVocabulary())
+        XCTAssertEqual(exported.entries.first?.readings, ["かぶしきかいしゃのば"])
+        let item = try XCTUnwrap(reloaded.entries.first)
+        XCTAssertEqual(reloaded.automaticReadings[item.id], ["株式会社ノバ"])
+        try reloaded.saveEntry(id: item.id, writtenForm: item.writtenForm, readings: ["かぶしきがいしゃのゔぁ"], category: .company)
+        XCTAssertEqual(try reloaded.recognitionEntriesSnapshot().first?.readings, ["かぶしきがいしゃのゔぁ", "株式会社ノヴァ"])
+        XCTAssertEqual(try reloaded.vocabularyEntriesSnapshot().first?.readings, ["かぶしきがいしゃのゔぁ"])
+        XCTAssertEqual(reloaded.automaticReadings[item.id], ["株式会社ノヴァ"])
+    }
+
     func testSavedNamesReadingsCategoriesAndRuntimePathsSurviveReload() async throws {
         let suite = "HaasSettingsStoreTests.\(UUID().uuidString)"
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))

@@ -5,6 +5,20 @@ import XCTest
 final class HaasModelDownloadTests: XCTestCase {
     private let emptySelection = HaasRuntimeSelection(executablePath: "", modelPath: "", vadModelPath: "")
 
+    func testOldModelLayoutFailsBeforeDownloading() async throws {
+        let fixture = try HaasModelAssetFixture()
+        defer { fixture.cleanUp() }
+        let url = fixture.bundle.appendingPathComponent("manifest.json")
+        var manifest = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: url)) as? [String: Any])
+        manifest["model_layout"] = 4
+        try JSONSerialization.data(withJSONObject: manifest).write(to: url)
+        do {
+            _ = try await fixture.assets.prepare(emptySelection)
+            XCTFail("The old model layout was accepted")
+        } catch HaasModelDownloadError.invalidManifest {}
+        XCTAssertEqual(fixture.requestCount, 0)
+    }
+
     func testMissingDefaultsAreVerifiedBeforePublicationAndReopenOffline() async throws {
         let fixture = try HaasModelAssetFixture()
         defer { fixture.cleanUp() }
@@ -16,7 +30,7 @@ final class HaasModelDownloadTests: XCTestCase {
         XCTAssertEqual(fixture.requestCount, 2)
         XCTAssertTrue(progress.values.contains { $0.phase == .downloading })
         XCTAssertTrue(progress.values.contains {
-            $0.phase == .downloading && $0.assetName == "Haas-ja Q8" && $0.completedBytes > 0
+            $0.phase == .downloading && $0.assetName == "Haas-ja 1.5 Q8" && $0.completedBytes > 0
         })
         XCTAssertTrue(progress.values.contains { $0.phase == .verifying })
 
@@ -208,7 +222,7 @@ final class HaasModelDownloadTests: XCTestCase {
                 try FileManager.default.removeItem(at: executable)
                 try FileManager.default.createDirectory(at: executable, withIntermediateDirectories: false)
             } else {
-                let target = kind == "empty-library" ? fixture.bundle.appendingPathComponent("libspeech.3.dylib") : executable
+                let target = kind == "empty-library" ? fixture.bundle.appendingPathComponent("libspeech.4.dylib") : executable
                 try Data().write(to: target)
             }
             let selection = HaasRuntimeSelection(executablePath: executable.path, modelPath: "", vadModelPath: "")
